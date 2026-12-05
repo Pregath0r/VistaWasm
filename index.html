@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VistaWASM</title></head>
-<body><main><h1>VistaWASM</h1><p>Experimentelle x86-VM · Gastnetzwerk ohne Backend</p>
-<label>SeaBIOS <input id="bios" type="file"></label>
+<body><main><h1>VistaWASM</h1><p>Experimentelle x86-VM · Gastnetzwerk deaktiviert</p>
+<p>Drücke Start für einen BIOS-Test ohne Betriebssystem. Die Standard-Firmware wird von GitHub geladen. Eigene ISO-Dateien bleiben lokal.</p>
+<details><summary>Optionale Firmware-Einstellungen</summary><label>SeaBIOS <input id="bios" type="file"></label>
 <label>VGA BIOS <input id="vga" type="file"></label>
+</details>
 <label>ISO (optional) <input id="iso" type="file" accept=".iso"></label>
 <label>RAM <select id="ram"><option value="64">64 MiB</option><option value="512">512 MiB</option><option value="1024">1024 MiB</option></select></label>
 <button id="start">Start</button><button id="stop" disabled>Beenden</button>
