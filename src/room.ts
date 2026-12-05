@@ -1,3 +1,4 @@
+import { createGallery } from "./gallery3d";
 import { exhibits } from "./exhibits";
 import "./room.css";
 const root=document.getElementById("museum-room")!;
@@ -23,6 +24,22 @@ function books(i:number){
 }
 root.innerHTML='<header class="room-header"><div class="room-sign"><span>WINDOWS HISTORY MACHINE</span><strong>Das Computermuseum</strong><small>1985 — 2021 · Eine Zeitreise</small></div><p>Wähle einen Rechner, um seine Geschichte zu entdecken.</p></header><div class="room-scene"><div class="room-ceiling"></div><div class="room-backwall"></div><div class="room-floor"></div><div class="room-shelves">'+[0,1,2,3,4].map(books).join("")+'</div><div class="room-stations">'+zones.map((z,i)=>'<button type="button" class="room-station station-'+z.kind+'" data-zone="'+i+'"><span class="station-light"></span><span class="station-art">'+computer(z)+'</span><span class="station-desk"><span class="station-plaque"><small>'+z.years+'</small><strong>'+z.name+'</strong><span>Entdecken →</span></span></span></button>').join("")+'</div><div class="room-rope" aria-hidden="true"><i></i><i></i><i></i></div></div><footer class="room-footer"><span>Ständige Ausstellung · 19 Windows-Versionen</span><span>Ein unabhängiges, digitales Museum</span></footer>';
 let opener:HTMLButtonElement|null=null;
+let gallery:ReturnType<typeof createGallery>|undefined;
+const sceneHost=root.querySelector<HTMLElement>(".room-scene")!;
+const stage=document.createElement("div");stage.className="gallery3d-stage";stage.setAttribute("aria-label","Museum in 3D");
+const controls=document.createElement("div");controls.className="gallery3d-controls";
+controls.innerHTML='<button type="button" id="walk-mode">Museum erkunden</button><span>WASD · Maus · E am Rechner · Esc löst die Maus</span>';
+try {
+ sceneHost.append(stage);
+ gallery=createGallery(stage,zones.map(z=>({...z,title:z.name})),i=>approach(i));
+ sceneHost.classList.add("has-3d");sceneHost.append(controls);
+ controls.querySelector("button")!.onclick=()=>gallery?.lock();
+} catch(e){stage.remove();console.warn("3D nicht verfügbar; Raumansicht bleibt nutzbar.",e);}
+function approach(i:number){
+ if(dialog.open||gallery?.isBusy())return;
+ if(gallery){gallery.fly(i,()=>{gallery?.pause();openZone(zones[i]);});}
+ else openZone(zones[i]);
+}
 function openZone(z:Zone){
  const available=exhibits.filter(e=>z.ids.includes(e.id));
  dialog.innerHTML='<div class="focus-top"><span>EXPOSITION / '+z.years+'</span><button type="button" id="room-back">Zurück zum Museum</button></div><div class="focus-grid"><div class="focus-machine">'+computer(z)+'<p>'+z.name+'</p></div><div class="focus-information"><h2 id="focus-title"></h2><p id="focus-tagline"></p><div class="focus-versions" aria-label="Windows-Version wählen"></div><p id="focus-description"></p><ul id="focus-highlights"></ul><button class="focus-power" type="button" disabled>Einschalten</button><p class="focus-status" role="status"></p></div></div>';
@@ -41,5 +58,5 @@ function openZone(z:Zone){
  dialog.querySelector("#room-back")!.addEventListener("click",()=>dialog.close());
  dialog.showModal();
 }
-root.querySelectorAll<HTMLButtonElement>(".room-station").forEach(b=>b.onclick=()=>{opener=b;openZone(zones[Number(b.dataset.zone)]);});
-dialog.addEventListener("close",()=>opener?.focus());
+root.querySelectorAll<HTMLButtonElement>(".room-station").forEach(b=>b.onclick=()=>{opener=b;approach(Number(b.dataset.zone));});
+dialog.addEventListener("close",()=>{gallery?.back();opener?.focus();});
