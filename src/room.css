@@ -94,3 +94,13 @@
  .has-3d .room-stations{bottom:8px;left:170px;right:122px}
  .touch-look-hint{bottom:calc(135px + env(safe-area-inset-bottom))}
 }
+
+#exhibit-dialog.hero-focus{margin:auto max(18px,4vw) auto auto;width:min(410px,92vw);background:#212c30f2;border-color:#94c9d8;box-shadow:0 12px 45px #0008}
+#exhibit-dialog.hero-focus::backdrop{background:#0002;backdrop-filter:none}
+.hero-focus .focus-grid{grid-template-columns:1fr;gap:8px}
+.hero-focus .focus-machine{background:none;text-align:left;color:#c3dce2}
+.hero-focus .focus-machine p{margin:0;font:600 16px system-ui}
+.hero-focus .focus-machine small{font:11px system-ui;color:#a6b6b9}
+.hero-focus .focus-information h2{font-size:30px}
+.hero-focus .focus-versions{display:none}
+@media(max-width:600px){#exhibit-dialog.hero-focus{margin:auto auto 12px;max-height:55dvh}}
