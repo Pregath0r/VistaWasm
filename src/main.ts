@@ -1,12 +1,12 @@
 import { V86 } from "v86";
 import wasmUrl from "v86/build/v86.wasm?url";
 import "./style.css";
-import { PersistentDisk } from "./disk";
+import { openTestDisk } from "./test-disk";
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const start = get<HTMLButtonElement>("start"), stop = get<HTMLButtonElement>("stop");
 const log = get<HTMLElement>("log");
 let vm: V86 | undefined;
-let disk: PersistentDisk | undefined;
+
 const write = (s: string) => { log.textContent = (log.textContent + new Date().toISOString() + " " + s + "\n").slice(-16000); };
 async function image(id: string) {
   const file = get<HTMLInputElement>(id).files?.[0];
@@ -54,7 +54,7 @@ start.onclick = async () => {
     }
     const cdrom = file ? ({ buffer: file, async: true } as unknown as CdromImage) : undefined;
     const diskEnabled = get<HTMLInputElement>("disk-enabled").checked;
-    const demo = !file && !diskEnabled && get<HTMLInputElement>("demo").checked;
+    const demo = !file && get<HTMLInputElement>("demo").checked;
     let fda: {buffer: ArrayBuffer} | undefined;
     if (demo) {
       write("Lade FreeDOS-Testdiskette.");
@@ -62,18 +62,13 @@ start.onclick = async () => {
       if (!response.ok) throw new Error("FreeDOS konnte nicht geladen werden: " + response.status);
       fda = {buffer: await response.arrayBuffer()};
     }
-    if (diskEnabled) {
-      disk = new PersistentDisk(32 * 1024 ** 3, error => { write("Festplattenfehler: " + error); void vm?.stop(); });
-      try { await disk.open(); } catch(error) { disk.abort(); disk=undefined; throw error; }
-      write("Lokale 32-GiB-Festplatte geöffnet (OPFS).");
-    }
-    // Custom OPFS adapter is not accepted by upstream buffer_from_object yet.
-    // Fail explicitly instead of leaving the VM stuck during initialization.
-    const hda = undefined;
-    if(diskEnabled) throw new Error("Persistente Festplatte noch nicht kompatibel mit der v86-Ladeschnittstelle. Bitte für den Boot-Test deaktivieren.");
+    const diskFile = diskEnabled ? await openTestDisk() : undefined;
+    type HdaImage = NonNullable<ConstructorParameters<typeof V86>[0]["hda"]>;
+    const hda = diskFile ? ({buffer:diskFile,async:true} as unknown as HdaImage) : undefined;
+    if(diskFile) write("32-GiB-Testfestplatte eingebunden. Schreibcache ist flüchtig.");
     const acpi = !!file || diskEnabled;
     write("ACPI/APIC: " + (acpi ? "aktiviert (experimentell)" : "deaktiviert"));
-    vm = new V86({ acpi, hda, boot_order: file ? 0x213 : undefined, wasm_path: wasmUrl, bios, vga_bios, cdrom, fda,
+    vm = new V86({ acpi, hda, boot_order: file ? 0x213 : demo ? 0x231 : undefined, wasm_path: wasmUrl, bios, vga_bios, cdrom, fda,
       memory_size: Number(get<HTMLSelectElement>("ram").value) * 1024 * 1024,
       vga_memory_size: 8 * 1024 * 1024, screen_container: get("screen"), autostart: false });
     vm.add_listener("emulator-ready", () => { write("Emulator bereit."); vm?.run(); });
@@ -81,12 +76,12 @@ start.onclick = async () => {
     vm.add_listener("download-error", () => write("Fehler beim Laden der Emulator-Ressourcen."));
     stop.disabled = false;
     write("Initialisierung gestartet.");
-  } catch (e) { document.documentElement.dataset.vmState="error"; write(String(e)); if(disk){await disk.close().catch(()=>disk?.abort()); disk=undefined;} start.disabled = false; }
+  } catch (e) { document.documentElement.dataset.vmState="error"; write(String(e)); start.disabled = false; }
 };
 stop.onclick = async () => {
   stop.disabled = true;
-  try { await vm?.stop(); await vm?.destroy(); if(disk){await disk.close(); disk=undefined; write("Festplatte geschlossen.");} write("Emulator beendet."); } catch(e) { write(String(e)); }
-  finally { document.documentElement.dataset.vmState="idle"; disk?.abort(); disk=undefined; vm = undefined; start.disabled = false; }
+  try { await vm?.stop(); await vm?.destroy(); write("Emulator beendet."); } catch(e) { write(String(e)); }
+  finally { document.documentElement.dataset.vmState="idle"; vm = undefined; start.disabled = false; }
 };
 
 const keys: Record<string, number> = {Esc:1,Enter:28,Space:57,Backspace:14,Tab:15,F1:59,F2:60,F8:66,F12:88,Up:72,Down:80,Left:75,Right:77};
