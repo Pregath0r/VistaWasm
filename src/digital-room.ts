@@ -21,7 +21,7 @@ function box(p:T.Object3D,w:number,h:number,d:number,x:number,y:number,z:number,
  const o=new T.Mesh(round?new RoundedBoxGeometry(w,h,d,2,round):new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;
 }
 function panel(p:T.Object3D,w:number,h:number,x:number,y:number,z:number,paint:(c:CanvasRenderingContext2D)=>void,rotation=0){
- const t=texture(768,512,paint);const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));o.position.set(x,y,z);o.rotation.y=rotation;p.add(o);return o;
+ const t=texture(w<.5?256:768,w<.5?256:512,c=>{if(w<.5)c.scale(1/3,1/2);paint(c);});const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:t}));o.position.set(x,y,z);o.rotation.y=rotation;p.add(o);return o;
 }
 function heading(c:CanvasRenderingContext2D,year:string,title:string,lines:string[],color:string){
  c.fillStyle="#e9e1d1";c.fillRect(0,0,768,512);c.fillStyle=color;c.fillRect(0,0,768,115);c.fillStyle="#f8f2e7";c.font="28px Arial";c.fillText("WINDOWS HISTORY MACHINE",40,45);c.font="bold 44px Arial";c.fillText(year,40,95);c.fillStyle="#253033";c.font="bold 55px Arial";c.fillText(title,40,192);c.font="27px Arial";lines.forEach((s,i)=>c.fillText(s,42,255+i*41));c.fillStyle=color;c.fillRect(40,440,688,4);c.font="20px Arial";c.fillText("THE DIGITAL DECADE  /  PERMANENT COLLECTION",40,480);
@@ -42,8 +42,8 @@ export function decorateDigitalRoom(scene:T.Scene,solid:(x:number,z:number,w:num
  const carpet=mat("#ffffff",.98);carpet.map=cloth("#37494b");box(g,8.25,.015,3.15,7,.066,-1.47,carpet);
  const runner=mat("#ffffff");runner.map=cloth("#76634b");box(g,3.1,.015,1.65,8.95,.067,1.01,runner);
  // Three editorial wall displays with framed artwork.
- const info=[["2001","Windows XP",["Ein Desktop für alle.","Luna · Multimedia · NT-Kernel","Die Ära der Heimcomputer."],"#3b6586"],["2007","Windows Vista",["Eine neue Formsprache.","Aero Glass · SideShow · UAC","Der Desktop wird transparent."],"#35685e"],["2009","Windows 7",["Zurück zum Wesentlichen.","Aero Snap · Bibliotheken","Die moderne Taskleiste."],"#415780"]];
- for(let i=0;i<3;i++){const x=4.1+i*2.85;box(g,2.28,1.48,.085,x,2.40,-5.56,trim,.025);box(g,2.15,1.35,.04,x,2.40,-5.50,paper);panel(g,2.06,1.27,x,2.40,-5.475,c=>heading(c,info[i][0],info[i][1],info[i][2] as string[],info[i][3] as string));}
+ const info:[string,string,string[],string][]=[["2001","Windows XP",["Ein Desktop für alle.","Luna · Multimedia · NT-Kernel","Die Ära der Heimcomputer."],"#3b6586"],["2007","Windows Vista",["Eine neue Formsprache.","Aero Glass · SideShow · UAC","Der Desktop wird transparent."],"#35685e"],["2009","Windows 7",["Zurück zum Wesentlichen.","Aero Snap · Bibliotheken","Die moderne Taskleiste."],"#415780"]];
+ for(let i=0;i<3;i++){const x=4.1+i*2.85;box(g,2.28,1.48,.085,x,2.40,-5.56,trim,.025);box(g,2.15,1.35,.04,x,2.40,-5.50,paper);panel(g,2.06,1.27,x,2.40,-5.475,c=>heading(c,info[i][0],info[i][1],info[i][2],info[i][3]));}
  // Right wall: genuine museum-style archive cabinet, with media boxes and glass front.
  const cabinet=new T.Group();cabinet.position.set(11.02,0,-1.0);cabinet.rotation.y=-Math.PI/2;g.add(cabinet);
  box(cabinet,3.25,2.62,.45,0,1.31,0,trim,.025);box(cabinet,3.10,2.48,.46,0,1.31,.04,dark);
