@@ -30,7 +30,7 @@ let gallery:ReturnType<typeof createGallery>|undefined;
 const sceneHost=root.querySelector<HTMLElement>(".room-scene")!;
 const stage=document.createElement("div");stage.className="gallery3d-stage";stage.setAttribute("aria-label","Museum in 3D");
 const controls=document.createElement("div");controls.className="gallery3d-controls";
-controls.innerHTML='<button type="button" id="walk-mode">Museum erkunden</button><span>WASD · Maus · E am Rechner · Esc löst die Maus</span>';
+controls.innerHTML='<button type="button" id="walk-mode">Museum erkunden</button><span>WASD · Maus · Shift laufen · E am Rechner · Esc löst die Maus</span>';
 try {
  sceneHost.append(stage);
  gallery=createGallery(stage,zones.map(z=>({...z,title:z.name})),i=>approach(i));
