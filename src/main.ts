@@ -58,7 +58,9 @@ start.onclick = async () => {
       if (!response.ok) throw new Error("FreeDOS konnte nicht geladen werden: " + response.status);
       fda = {buffer: await response.arrayBuffer()};
     }
-    vm = new V86({ wasm_path: wasmUrl, bios, vga_bios, cdrom, fda,
+    const acpi = !!file;
+    write("ACPI/APIC: " + (acpi ? "aktiviert (experimentell)" : "deaktiviert"));
+    vm = new V86({ acpi, wasm_path: wasmUrl, bios, vga_bios, cdrom, fda,
       memory_size: Number(get<HTMLSelectElement>("ram").value) * 1024 * 1024,
       vga_memory_size: 8 * 1024 * 1024, screen_container: get("screen"), autostart: false });
     vm.add_listener("emulator-ready", () => { write("Emulator bereit."); vm?.run(); });
