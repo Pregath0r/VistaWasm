@@ -1,4 +1,5 @@
 import * as T from "three";
+import { addAsset, applyWood, applyStudio } from "./real-assets";
 import { buildHero, heroModels, woodTexture } from "./hero-pcs";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 export type Station={title:string; years:string; kind:string; color:string; screen:string; ids:string[]};
@@ -16,6 +17,7 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
  const mat=(color:string,roughness=.8,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const wood=mat("#69442b"),edge=mat("#98623d"),darkWood=mat("#35241c"),brass=mat("#b69759",.36,.62),black=mat("#212221"),wall=mat("#8b795f"),floor=mat("#7b573b");
  const grain=woodTexture();wood.map=grain;edge.map=grain;floor.map=grain;
+ void applyWood(floor,"wood_floor",8);void applyWood(wood,"wood_table_001",1);void applyStudio(scene,renderer);
  function box(p:T.Object3D,w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,shadow=true){
   const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;p.add(o);return o;
  }
@@ -129,13 +131,17 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
   box(g,2.55,.11,1.50,0,.96,0,tableMaterial);box(g,2.40,.12,1.30,0,.87,0,tableMaterial);
   for(const dx of [-1.12,1.12])for(const dz of [-.56,.56])box(g,.11,.85,.11,dx,.425,dz,j===0?darkWood:brass);
   const target=buildHero(g,j).add(g.position);
+  if(j===1){const fallback=g.children.slice(0,6);void addAsset(g,"metal_office_desk",0,0,0,2.55,0,1.015).then(model=>{if(model)fallback.forEach(o=>g.remove(o));});}
+  void addAsset(g,"desk_lamp_arm_01",-1.02,1.015,-.42,.42,Math.PI/5,.63);
   const plaque=sign(model.name,model.model+" · "+model.year,2.30,.53);plaque.position.set(0,.70,.79);g.add(plaque);
   const poster=sign(model.name,model.year+" · "+model.model,2.35,.65);poster.position.set(x,2.62,-5.72);scene.add(poster);
   box(scene,2.35,.017,1.35,x,.067,-1.7,mat(["#455f75","#3c6b6d","#4a566c"][j]),false);
-  const spot=new T.SpotLight("#ffe1ba",32,7,.55,.72,1.5);spot.position.set(x,3.43,-1.7);spot.target=g;scene.add(spot);
+  const spot=new T.SpotLight("#ffe1ba",32,7,.55,.72,1.5);spot.position.set(x,3.43,-1.7);spot.target=g;scene.add(spot);if(j===1&&!matchMedia("(any-pointer: coarse)").matches){spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0002;spot.shadow.normalBias=.018;spot.shadow.radius=3;}
   cyl(scene,.12,.13,x,3.49,-1.7,black,.19);
   hits.push({room:3,version:model.id,group:g,target,approach:new T.Vector3(x,1.66,-.88)});
  });
+ void addAsset(scene,"potted_plant_01",10.9,0,1.05,.8,0,1.35);solid(10.9,1.05,.8,.8);
+ void addAsset(scene,"modern_arm_chair_01",9.6,0,1.02,1.05,Math.PI,.90);solid(9.6,1.02,1.05,1);
  // Reading room, benches and a small information desk.
  const reading=roomCenters[5];box(scene,3,.14,.8,reading[0],.85,reading[1]-1,edge);solid(reading[0],reading[1]-1,3,.8);
  for(const dx of [-1.3,1.3])box(scene,.15,.8,.65,reading[0]+dx,.4,reading[1]-1,wood);
