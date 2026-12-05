@@ -69,6 +69,25 @@ start.onclick = async () => {
         write("UDF Sektor "+lba+": Tag "+d.getUint16(0,true)+", Position "+d.getUint32(12,true));
       }
     }
+    // Trace actual backing-file requests without changing the ISO or guest data.
+    let reads=0;
+    const interesting=new Set<number>([19,20,21,256,file?Math.floor(file.size/2048)-1:0]);
+    const hits=new Map<number,number>();
+    if(file){
+      const original=file.slice.bind(file);
+      Object.defineProperty(file,"slice",{configurable:true,value:(start=0,end=file.size,type="")=>{
+        const result=original(start,end,type);
+        reads++;
+        const first=Math.floor(start/2048),last=Math.floor((end-1)/2048);
+        const found=[...interesting].filter(lba=>lba>=first&&lba<=last);
+        for(const lba of found){
+          hits.set(lba,(hits.get(lba)||0)+1);
+          if(hits.get(lba)===1)write("DVD-Zugriff UDF LBA "+lba+" (Bytes "+start+"-"+end+")");
+        }
+        if(reads<=20)write("DVD read #"+reads+": LBA "+first+"-"+last);
+        return result;
+      }});
+    }
     const cdrom = file ? ({ buffer: file, async: true } as unknown as CdromImage) : undefined;
     const diskEnabled = get<HTMLInputElement>("disk-enabled").checked;
     const demo = !file && get<HTMLInputElement>("demo").checked;
@@ -90,6 +109,8 @@ start.onclick = async () => {
       vga_memory_size: 8 * 1024 * 1024, screen_container: get("screen"), autostart: false });
     vm.add_listener("emulator-ready", () => { write("Emulator bereit."); vm?.run(); });
     vm.add_listener("emulator-started", () => { write("Emulation gestartet."); document.documentElement.dataset.vmState="running"; });
+    let ideReads=0;
+    vm.add_listener("ide-read-end", (event) => { if(++ideReads<=12)write("IDE read-end: "+JSON.stringify(event)); });
     vm.add_listener("download-error", () => write("Fehler beim Laden der Emulator-Ressourcen."));
     stop.disabled = false;
     write("Initialisierung gestartet.");
