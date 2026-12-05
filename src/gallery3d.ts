@@ -1,4 +1,5 @@
 import * as T from "three";
+import { decorateDigitalRoom } from "./digital-room";
 import { addAsset, applyWood, applyStudio } from "./real-assets";
 import { buildHero, heroModels, woodTexture } from "./hero-pcs";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -9,8 +10,8 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
  const camera=new T.PerspectiveCamera(60,1,.05,60);
  camera.position.set(0,1.66,10.5);
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
- const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;scene.environmentIntensity=.6;env.dispose();pmrem.dispose();
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;scene.environmentIntensity=.45;env.dispose();pmrem.dispose();
  host.prepend(renderer.domElement);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute("aria-label","Dreidimensionaler Museumsraum");
  const solids:{x:number;z:number;w:number;d:number}[]=[];
  const solid=(x:number,z:number,w:number,d:number)=>solids.push({x,z,w,d});
@@ -30,8 +31,8 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;
   return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:texture}));
  }
- scene.add(new T.HemisphereLight("#eee0c0","#382719",1.65));
- const overhead=new T.DirectionalLight("#ffdfae",2.0);overhead.position.set(-5,7,5);overhead.castShadow=true;overhead.shadow.mapSize.set(2048,2048);overhead.shadow.camera.left=-13;overhead.shadow.camera.right=13;overhead.shadow.camera.top=10;overhead.shadow.camera.bottom=-10;overhead.shadow.bias=-.0003;scene.add(overhead);
+ scene.add(new T.HemisphereLight("#e7e5df","#413329",.75));
+ const overhead=new T.DirectionalLight("#ffdfae",.35);overhead.position.set(-5,7,5);overhead.castShadow=false;overhead.shadow.mapSize.set(2048,2048);overhead.shadow.camera.left=-13;overhead.shadow.camera.right=13;overhead.shadow.camera.top=10;overhead.shadow.camera.bottom=-10;overhead.shadow.bias=-.0003;scene.add(overhead);
  // A connected building: a central north-south corridor with six rooms.
  const roomCenters=[[-7,6], [7,6], [-7,-2], [7,-2], [-7,-10], [7,-10]];
  const wallHeight=3.65, corridorHalf=2.1, outside=11.8;
@@ -65,7 +66,7 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
  for(const x of [-1.28,1.28])box(scene,.045,.02,23.9,x,.027,0,brass,false);
  // Repeated ceiling fixtures establish visual rhythm down the hall.
  for(let z=-10;z<=10;z+=4){cyl(scene,.25,.12,0,3.48,z,brass,.36);const l=new T.PointLight("#ffe1b3",15,8,2);l.position.set(0,3.2,z);scene.add(l);}
- for(let i=0;i<roomCenters.length;i++){const [x,z]=roomCenters[i];box(scene,8.9,.015,7.6,x,.012,z,plaster[i],false);const l=new T.PointLight("#ffdfb4",24,9,2);l.position.set(x,3.2,z);scene.add(l);cyl(scene,.35,.15,x,3.46,z,brass,.46);}
+ for(let i=0;i<roomCenters.length;i++){const [x,z]=roomCenters[i];box(scene,8.9,.015,7.6,x,.012,z,plaster[i],false);const l=new T.PointLight("#ffdfb4",i===3?14:20,9,2);l.position.set(x,3.2,z);scene.add(l);cyl(scene,.35,.15,x,3.46,z,brass,.46);}
  const palette=["#89754f","#56706a","#965b49","#b5a375","#424d67","#774c40","#7c8251"].map(c=>mat(c));
  function shelf(x:number,z:number,w:number){
   const g=new T.Group();g.position.set(x,0,z);scene.add(g);
@@ -81,9 +82,9 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
   }
   box(g,w+.18,.13,.8,0,3.37,.1,edge);
  }
- for(const [x,z] of roomCenters){shelf(x-2.7,z-3.15,2.7);shelf(x+2.7,z-3.15,2.7);solid(x-2.7,z-3,2.9,.9);solid(x+2.7,z-3,2.9,.9);}
+ for(const [x,z] of roomCenters){if(x===7&&z===-2)continue;shelf(x-2.7,z-3.15,2.7);shelf(x+2.7,z-3.15,2.7);solid(x-2.7,z-3,2.9,.9);solid(x+2.7,z-3,2.9,.9);}
  const rug=mat("#713b31");
- for(const [x,z] of roomCenters){box(scene,4.5,.02,3.1,x,.031,z+1.3,rug,false);for(const dx of [-2.15,2.15])box(scene,.045,.023,3,x+dx,.044,z+1.3,brass,false);}
+ for(const [x,z] of roomCenters){if(x===7&&z===-2)continue;box(scene,4.5,.02,3.1,x,.031,z+1.3,rug,false);for(const dx of [-2.15,2.15])box(scene,.045,.023,3,x+dx,.044,z+1.3,brass,false);}
 
  const hits:Hit[]=[];
  const positions=roomCenters.slice(0,5).map(([x,z])=>[x,z-1.6]);
@@ -117,15 +118,9 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
   hits.push({room:i,group:g,target:new T.Vector3(g.position.x+mx,my,g.position.z+sz),approach:new T.Vector3(g.position.x,1.66,g.position.z+2.6)});
  });
  // The 2000s gallery: three separate, branded, walk-up exhibits.
- const heroRoom=roomCenters[3];
- const cool=new T.MeshStandardMaterial({color:"#345d70",roughness:.7,metalness:.1});
- const lightStrip=new T.MeshStandardMaterial({color:"#94d7e8",emissive:"#74cce8",emissiveIntensity:2});
- box(scene,8.9,.05,7.6,heroRoom[0],.025,heroRoom[1],mat("#303c40"),false);
- box(scene,.055,2.1,7.4,11.64,1.35,-2,cool);
- box(scene,8.9,.055,.05,7,2.8,-5.78,lightStrip,false);
- const heroTitle=sign("THE DIGITAL DECADE","2001 — 2009",4.1,.85);heroTitle.position.set(7,3.04,-5.75);scene.add(heroTitle);
+ decorateDigitalRoom(scene,solid);
  heroModels.forEach((model,j)=>{
-  const g=new T.Group();const x=4.1+j*2.85,z=-3.48;g.position.set(x,0,z);scene.add(g);solid(x,z,2.55,1.50);
+  const g=new T.Group();const x=4.1+j*2.85,z=-3.48;g.position.set(x,.058,z);scene.add(g);solid(x,z,2.55,1.50);
   // Individual furniture: walnut, silver/black and glass-look black.
   const tableMaterial=j===0?wood:j===1?mat("#5d6468",.32,.52):mat("#272b2c",.24,.2);
   box(g,2.55,.11,1.50,0,.96,0,tableMaterial);box(g,2.40,.12,1.30,0,.87,0,tableMaterial);
@@ -134,14 +129,13 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
   if(j===1){const fallback=g.children.slice(0,6);void addAsset(g,"metal_office_desk",0,0,0,2.55,0,1.015).then(model=>{if(model)fallback.forEach(o=>g.remove(o));});}
   void addAsset(g,"desk_lamp_arm_01",-1.02,1.015,-.42,.42,Math.PI/5,.63);
   const plaque=sign(model.name,model.model+" · "+model.year,2.30,.53);plaque.position.set(0,.70,.79);g.add(plaque);
-  const poster=sign(model.name,model.year+" · "+model.model,2.35,.65);poster.position.set(x,2.62,-5.72);scene.add(poster);
-  box(scene,2.35,.017,1.35,x,.067,-1.7,mat(["#455f75","#3c6b6d","#4a566c"][j]),false);
-  const spot=new T.SpotLight("#ffe1ba",32,7,.55,.72,1.5);spot.position.set(x,3.43,-1.7);spot.target=g;scene.add(spot);if(j===1&&!matchMedia("(any-pointer: coarse)").matches){spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0002;spot.shadow.normalBias=.018;spot.shadow.radius=3;}
+
+  const spot=new T.SpotLight("#fff0d6",20,7,.60,.84,2);spot.position.set(x,3.30,-1.7);spot.target=g;scene.add(spot);if(j===1&&!matchMedia("(any-pointer: coarse)").matches){spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.bias=-.0002;spot.shadow.normalBias=.018;spot.shadow.radius=3;}
   cyl(scene,.12,.13,x,3.49,-1.7,black,.19);
   hits.push({room:3,version:model.id,group:g,target,approach:new T.Vector3(x,1.66,-.88)});
  });
- void addAsset(scene,"potted_plant_01",10.9,0,1.05,.8,0,1.35);solid(10.9,1.05,.8,.8);
- void addAsset(scene,"modern_arm_chair_01",9.6,0,1.02,1.05,Math.PI,.90);solid(9.6,1.02,1.05,1);
+ void addAsset(scene,"potted_plant_01",10.65,.058,1.1,.75,0,1.35);solid(10.65,1.1,.75,.75);
+ void addAsset(scene,"modern_arm_chair_01",9.4,.083,.95,1.05,-.35,.90);solid(9.4,.95,1.05,1);
  // Reading room, benches and a small information desk.
  const reading=roomCenters[5];box(scene,3,.14,.8,reading[0],.85,reading[1]-1,edge);solid(reading[0],reading[1]-1,3,.8);
  for(const dx of [-1.3,1.3])box(scene,.15,.8,.65,reading[0]+dx,.4,reading[1]-1,wood);
