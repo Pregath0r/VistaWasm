@@ -1,6 +1,7 @@
 import { V86 } from "v86";
 import wasmUrl from "v86/build/v86.wasm?url";
 import "./style.css";
+import { setupTrackpad } from "./trackpad";
 import { openTestDisk } from "./test-disk";
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const start = get<HTMLButtonElement>("start"), stop = get<HTMLButtonElement>("stop");
@@ -98,3 +99,10 @@ for(const name of ["Esc","F1","F2","F8","F12","Up","Down","Left","Right",..."123
 get<HTMLButtonElement>("export-log").onclick=()=>{
   const url=URL.createObjectURL(new Blob([log.textContent??""],{type:"text/plain"}));const a=document.createElement("a");a.href=url;a.download="vistawasm-log.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+
+// v86's internal bus uses PS/2 relative deltas and [left,middle,right] button state.
+setupTrackpad((event,data)=>{
+ if(!vm || document.documentElement.dataset.vmState!=="running") return;
+ const bus=(vm as unknown as {bus?:{send(name:string,data:number[]|boolean[]):void}}).bus;
+ bus?.send(event,data);
+});
