@@ -28,6 +28,7 @@ def model(name):
             download(urljoin(data["url"],uri),target)
 def texture(name):
     data=files(name)
+    data={key.lower():value for key,value in data.items()}
     for channel in ("diff","nor_gl","rough"):
         item=data.get(channel) or data.get({"diff":"diffuse","nor_gl":"normal","rough":"roughness"}[channel])
         if not item:
@@ -47,7 +48,7 @@ def texture(name):
         download(item[fmt]["url"],ROOT/name/(channel+"."+fmt))
 def hdri():
     download(files("studio_small_03")["hdri"]["1k"]["hdr"]["url"],ROOT/"studio.hdr")
-jobs=[(model,n) for n in ("metal_office_desk","modern_arm_chair_01","potted_plant_01","desk_lamp_arm_01")]+[(texture,n) for n in ("wood_floor","wood_table_001","wood_floor_001","wood_planks")]+[(lambda _:hdri(),"studio")]
+jobs=[(model,n) for n in ("metal_office_desk","modern_arm_chair_01","potted_plant_01","desk_lamp_arm_01")]+[(texture,n) for n in ("wood_floor","wood_table_001","wood_planks")]+[(lambda _:hdri(),"studio")]
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     futures={pool.submit(fn,n):n for fn,n in jobs}
     for future in concurrent.futures.as_completed(futures):
