@@ -85,17 +85,42 @@ stop.onclick = async () => {
   finally { document.documentElement.dataset.vmState="idle"; vm = undefined; start.disabled = false; }
 };
 
-const keys: Record<string, number> = {Esc:1,Enter:28,Space:57,Backspace:14,Tab:15,F1:59,F2:60,F8:66,F12:88,Up:72,Down:80,Left:75,Right:77};
+const keys: Record<string, number> = {Esc:1,Enter:28,Space:57,Backspace:14,Tab:15,F11:87,F12:88,Up:72,Down:80,Left:75,Right:77,Shift:42,Ctrl:29,Alt:56};
+for(let i=1;i<=10;i++)keys["F"+i]=58+i;
 "1234567890".split("").forEach((k,i)=>keys[k]=i+2);
 "QWERTYUIOP".split("").forEach((k,i)=>keys[k]=i+16);
 "ASDFGHJKL".split("").forEach((k,i)=>keys[k]=i+30);
 "ZXCVBNM".split("").forEach((k,i)=>keys[k]=i+44);
 keys["."]=52; keys["/"]=53; keys["-"]=12;
-for(const name of ["Esc","F1","F2","F8","F12","Up","Down","Left","Right",..."1234567890",..."QWERTYUIOP",..."ASDFGHJKL",..."ZXCVBNM",".","/","-","Tab","Space","Backspace","Enter"]) {
+const modifiers=new Set<string>();
+const modifierButtons=new Map<string,HTMLButtonElement>();
+const resetModifiers=()=>{modifiers.clear();modifierButtons.forEach(b=>b.setAttribute("aria-pressed","false"));};
+const sendKeys=(codes:number[])=>{
+  if(vm && document.documentElement.dataset.vmState==="running")vm.keyboard_send_scancodes(codes);
+};
+const chord=(mods:string[],name:string)=>{
+ const code=keys[name],ext=["Up","Down","Left","Right"].includes(name);
+ const prefix=mods.map(m=>keys[m]);
+ sendKeys([...prefix,...(ext?[224,code,224,code|128]:[code,code|128]),...prefix.reverse().map(k=>k|128)]);
+ resetModifiers();
+};
+const keyboard=get("keyboard");
+const shortcuts=document.createElement("div");shortcuts.className="key-row shortcuts";
+const shortcut=document.createElement("button");shortcut.type="button";shortcut.textContent="Shift + F10 · Setup-Konsole";shortcut.onclick=()=>chord(["Shift"],"F10");shortcuts.append(shortcut);keyboard.append(shortcuts);
+const rows=[["Esc","F1","F2","F3","F4","F5","F6"],["F7","F8","F9","F10","F11","F12"],["Shift","Ctrl","Alt","Tab"],[..."1234567890"],[..."QWERTYUIOP"],[..."ASDFGHJKL"],[..."ZXCVBNM",".","/","-"],["Left","Up","Down","Right"],["Space","Backspace","Enter"]];
+for(const names of rows){
+ const row=document.createElement("div");row.className="key-row";
+ for(const name of names){
   const button=document.createElement("button");button.type="button";button.textContent=name;
-  button.onclick=()=>{const code=keys[name];const ext=["Up","Down","Left","Right"].includes(name);vm?.keyboard_send_scancodes(ext?[224,code,224,code|128]:[code,code|128]);};
-  get("keyboard").append(button);
+  if(["Shift","Ctrl","Alt"].includes(name)){
+   modifierButtons.set(name,button);button.setAttribute("aria-pressed","false");
+   button.onclick=()=>{if(modifiers.has(name))modifiers.delete(name);else modifiers.add(name);button.setAttribute("aria-pressed",String(modifiers.has(name)));};
+  }else button.onclick=()=>chord([...modifiers],name);
+  row.append(button);
+ }
+ keyboard.append(row);
 }
+new MutationObserver(()=>{if(document.documentElement.dataset.vmState!=="running")resetModifiers();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-vm-state"]});
 get<HTMLButtonElement>("export-log").onclick=()=>{
   const url=URL.createObjectURL(new Blob([log.textContent??""],{type:"text/plain"}));const a=document.createElement("a");a.href=url;a.download="vistawasm-log.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
