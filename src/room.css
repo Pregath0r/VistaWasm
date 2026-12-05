@@ -62,3 +62,15 @@
 .guest-theater-status{font-size:12px;color:#a6a6a0;margin:6px 10px 12px;text-align:center}
 @keyframes guest-arrival{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.guest-theater{animation:none}}
+
+/* Full-window game presentation. The catalogue shortcuts remain available outside mouse capture. */
+#museum-room:has(.has-3d){max-width:none;padding:0;min-height:100dvh}
+#museum-room:has(.has-3d) .room-header{position:absolute;top:15px;right:22px;z-index:6;padding:0;pointer-events:none}
+#museum-room:has(.has-3d) .room-sign>strong{font-size:23px;text-shadow:0 2px 6px #000}
+#museum-room:has(.has-3d) .room-sign>span,#museum-room:has(.has-3d) .room-sign>small,#museum-room:has(.has-3d) .room-header p,#museum-room:has(.has-3d) .room-footer{display:none}
+.room-scene.has-3d{height:100dvh;border:0;border-radius:0;min-height:0}
+.world-location,.world-interaction{position:absolute;pointer-events:none;z-index:3;color:#f4e3bf;text-shadow:0 2px 6px #000;font:600 16px Georgia,serif}
+.world-location{left:24px;top:78px;background:#1f1b16b0;padding:8px 13px;border-left:2px solid #c8a576}
+.world-interaction{left:50%;top:58%;transform:translateX(-50%);background:#201c16c9;border:1px solid #c8a57680;padding:10px 18px;border-radius:4px}
+.has-3d:has(.pointer-locked) .room-stations,.has-3d:has(.pointer-locked) .gallery3d-controls{visibility:hidden}
+@media(max-width:700px){#museum-room:has(.has-3d) .room-header{right:12px;top:19px}#museum-room:has(.has-3d) .room-sign>strong{font-size:16px}.world-location{left:14px;top:65px;font-size:13px}}
