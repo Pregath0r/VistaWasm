@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101c29"><title>Windows History Machine · Retro-Tech Gallery</title></head>
-<body><main>
+<body><div id="museum-room" hidden></div><dialog id="exhibit-dialog" aria-label="Historischer Rechner"></dialog><main id="workshop" hidden>
 <header class="brand"><div class="brand-mark" aria-hidden="true">▦</div><div><p class="archive-kicker">DIGITALES SOFTWAREARCHIV / 001</p><h1>Windows History Machine</h1><p>Retro-Tech Gallery · Eine Zeitreise durch den PC</p></div><span class="offline">LOKALES LABOR</span></header>
 <section class="museum-intro"><div><p class="archive-kicker">DIE STÄNDIGE AUSSTELLUNG</p><h2>Vier Jahrzehnte.<br>Ein Bildschirm.</h2><p>Entdecke die Geschichte von Windows, von den ersten grafischen Oberflächen bis zur modernen Desktop-Ära.</p></div><div class="intro-stamp"><span>EST.</span><strong>1985</strong><span>PC HERITAGE</span></div></section>
 <aside class="gallery" aria-label="Exponatkatalog"><div class="gallery-heading"><p class="archive-kicker">SAMMLUNG / 01</p><h2>Die Zeitreise</h2><label for="exhibit-search">Exponate durchsuchen</label><input id="exhibit-search" type="search" placeholder="Version oder Jahr …"></div><nav id="exhibit-list" aria-label="Windows-Versionen"></nav><p class="gallery-foot">Originalsysteme · Historische Einordnung<br>Keine Betriebssystem-Images enthalten.</p></aside>
@@ -23,4 +23,11 @@
 </section>
 <details class="diagnostics"><summary>Diagnose &amp; Protokoll</summary><button id="export-log">Debug-Protokoll speichern</button><pre id="log" aria-live="polite"></pre></details>
 <footer>Windows History Machine · Unabhängiges Softwaremuseum · VistaWASM Engine<br><a href="https://github.com/Pregath0r/VistaWasm">Quellcode auf GitHub</a></footer>
-</main><script type="module" src="/src/museum.ts"></script><script type="module" src="/src/main.ts"></script><script type="module" src="/src/mobile.ts"></script></body></html>
+</main><script type="module">
+const workshop=new URLSearchParams(location.search).get("workshop")==="1";
+document.getElementById(workshop?"workshop":"museum-room").hidden=false;
+if(workshop){
+ await import("/src/main.ts");
+ await Promise.all([import("/src/mobile.ts"),import("/src/museum.ts")]);
+}else await import("/src/room.ts");
+</script></body></html>
