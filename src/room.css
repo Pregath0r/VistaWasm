@@ -36,3 +36,20 @@
 @media(max-width:900px){.room-scene{height:570px;overflow-x:auto}.room-backwall,.room-ceiling,.room-floor,.room-shelves,.room-stations,.room-rope{min-width:850px}.room-stations{right:auto;width:850px}.room-shelves{right:auto;width:850px}.room-header p{display:none}.room-footer{flex-wrap:wrap}.room-station{min-width:0}}
 @media(max-width:600px){.focus-grid{grid-template-columns:1fr;gap:8px}.focus-machine{max-width:260px;margin:auto}.focus-top{font-size:9px}.room-scene{height:500px;min-height:500px}.room-sign>strong{font-size:32px}.room-sign>span{font-size:9px}.room-header{padding-bottom:14px}}
 @media(prefers-reduced-motion:reduce){.room-station,.station-light{transition:none}}
+
+/* The room is the navigation; the station strip is an accessible shortcut. */
+.gallery3d-stage{position:absolute;inset:0;z-index:2;overflow:hidden;background:#292620}.gallery3d-stage canvas{display:block;width:100%;height:100%;outline-offset:-3px}
+.has-3d .room-backwall,.has-3d .room-ceiling,.has-3d .room-floor,.has-3d .room-shelves,.has-3d .room-rope{display:none}
+.has-3d .room-stations{position:absolute;inset:auto 12px 12px;z-index:4;display:flex;justify-content:center;align-items:end;gap:6px;min-width:0;width:auto}
+.has-3d .room-station{width:auto;flex:0 1 152px;transform:none!important;min-width:0;border:1px solid #c1a47755;background:#211e18d9;border-radius:4px;padding:8px;box-shadow:0 4px 15px #0006}
+.has-3d .room-station:hover,.has-3d .room-station:focus-visible{background:#615139}
+.has-3d .station-art,.has-3d .station-light,.has-3d .station-desk:after{display:none}
+.has-3d .station-desk{height:auto;display:block;padding:0;border:none;background:none;box-shadow:none}
+.has-3d .station-plaque{background:none;border:none;color:#eee0c4;transform:none;box-shadow:none;padding:0}
+.has-3d .station-plaque small{font-size:9px;color:#c5a677}.has-3d .station-plaque strong{font:600 12px system-ui}.has-3d .station-plaque>span{display:none}
+.gallery3d-controls{position:absolute;z-index:5;top:15px;left:15px;right:15px;display:flex;align-items:center;gap:12px;pointer-events:none}
+.gallery3d-controls button{pointer-events:auto;font:600 13px system-ui;background:#28251dd9;border:1px solid #c1a47777;color:#f0dfc0;border-radius:4px;padding:10px 13px;cursor:pointer}
+.gallery3d-controls span{font-size:12px;color:#f0dfc0;text-shadow:0 2px 6px #000;background:#201c16b0;padding:7px 10px;border-radius:4px}
+.gallery3d-stage.pointer-locked:after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #fff9;border-radius:50%;pointer-events:none}
+.room-scene.has-3d{height:clamp(530px,78vh,1000px);min-height:0;overflow:hidden}
+@media(max-width:900px){.has-3d .room-stations{overflow:auto;justify-content:flex-start}.has-3d .room-station{flex:0 0 116px}.gallery3d-controls span{display:none}}
