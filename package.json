@@ -9,10 +9,12 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "v86": "latest"
+    "v86": "latest",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "vite": "^7.0.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "@types/three": "0.180.0"
   }
 }
