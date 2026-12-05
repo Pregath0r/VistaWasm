@@ -10,7 +10,9 @@
   },
   "dependencies": {
     "v86": "latest",
-    "three": "0.180.0"
+    "three": "0.180.0",
+    "@babylonjs/core": "8.0.0",
+    "@babylonjs/loaders": "8.0.0"
   },
   "devDependencies": {
     "vite": "^7.0.0",
