@@ -25,6 +25,30 @@ start.onclick = async () => {
     const file = get<HTMLInputElement>("iso").files?.[0];
     // Upstream buffer_from_object supports File + async at runtime; v86.d.ts omits this browser-only variant.
     type CdromImage = NonNullable<ConstructorParameters<typeof V86>[0]["cdrom"]>;
+    if (file) {
+      write("ISO: " + file.name + " (" + file.size + " Bytes)");
+      if (file.size < 65536) throw new Error("ISO ist zu klein oder nicht vollständig heruntergeladen.");
+      const header = new Uint8Array(await file.slice(16*2048, 48*2048).arrayBuffer());
+      let catalog = -1;
+      for(let i=0;i+2048<=header.length;i+=2048) {
+        const sig = new TextDecoder().decode(header.subarray(i+1,i+6));
+        if(sig !== "CD001") continue;
+        if(header[i]===0 && new TextDecoder().decode(header.subarray(i+7,i+39)).includes("EL TORITO")) {
+          catalog = new DataView(header.buffer).getUint32(i+71,true); break;
+        }
+        if(header[i]===255) break;
+      }
+      if(catalog<0) throw new Error("Kein El-Torito-Bootkatalog gefunden (ISO unvollständig oder nicht bootfähig).");
+      const data = await file.slice(catalog*2048,(catalog+1)*2048).arrayBuffer();
+      if(data.byteLength!==2048) throw new Error("ISO-Bootkatalog nicht lesbar.");
+      const b=new Uint8Array(data);
+      write("El Torito: Katalog LBA "+catalog+", Signatur "+b[30].toString(16)+" "+b[31].toString(16)+", Bootindikator "+b[32].toString(16));
+      if(b[30]!==85 || b[31]!==170) throw new Error("Ungültige Bootkatalog-Signatur.");
+      const lba=new DataView(data).getUint32(40,true);
+      const boot=await file.slice(lba*2048,lba*2048+2048).arrayBuffer();
+      if(boot.byteLength!==2048) throw new Error("Bootimage nicht lesbar.");
+      write("Bootimage LBA "+lba+" erfolgreich gelesen.");
+    }
     const cdrom = file ? ({ buffer: file, async: true } as unknown as CdromImage) : undefined;
     const demo = !file && get<HTMLInputElement>("demo").checked;
     let fda: {buffer: ArrayBuffer} | undefined;
