@@ -14,6 +14,7 @@ async function image(id: string) {
 }
 start.onclick = async () => {
   start.disabled = true;
+  document.documentElement.dataset.vmState="starting";
   try {
     const firmware = async (id: string, filename: string) => {
       const local = await image(id);
@@ -66,23 +67,26 @@ start.onclick = async () => {
       try { await disk.open(); } catch(error) { disk.abort(); disk=undefined; throw error; }
       write("Lokale 32-GiB-Festplatte geöffnet (OPFS).");
     }
-    const hda = disk as unknown as ConstructorParameters<typeof V86>[0]["hda"];
+    // Custom OPFS adapter is not accepted by upstream buffer_from_object yet.
+    // Fail explicitly instead of leaving the VM stuck during initialization.
+    const hda = undefined;
+    if(diskEnabled) throw new Error("Persistente Festplatte noch nicht kompatibel mit der v86-Ladeschnittstelle. Bitte für den Boot-Test deaktivieren.");
     const acpi = !!file || diskEnabled;
     write("ACPI/APIC: " + (acpi ? "aktiviert (experimentell)" : "deaktiviert"));
-    vm = new V86({ acpi, hda, boot_order: file ? 0x123 : diskEnabled ? 0x132 : 0, wasm_path: wasmUrl, bios, vga_bios, cdrom, fda,
+    vm = new V86({ acpi, hda, boot_order: file ? 0x213 : undefined, wasm_path: wasmUrl, bios, vga_bios, cdrom, fda,
       memory_size: Number(get<HTMLSelectElement>("ram").value) * 1024 * 1024,
       vga_memory_size: 8 * 1024 * 1024, screen_container: get("screen"), autostart: false });
     vm.add_listener("emulator-ready", () => { write("Emulator bereit."); vm?.run(); });
-    vm.add_listener("emulator-started", () => write("Emulation gestartet."));
+    vm.add_listener("emulator-started", () => { write("Emulation gestartet."); document.documentElement.dataset.vmState="running"; });
     vm.add_listener("download-error", () => write("Fehler beim Laden der Emulator-Ressourcen."));
     stop.disabled = false;
     write("Initialisierung gestartet.");
-  } catch (e) { write(String(e)); if(disk){await disk.close().catch(()=>disk?.abort()); disk=undefined;} start.disabled = false; }
+  } catch (e) { document.documentElement.dataset.vmState="error"; write(String(e)); if(disk){await disk.close().catch(()=>disk?.abort()); disk=undefined;} start.disabled = false; }
 };
 stop.onclick = async () => {
   stop.disabled = true;
   try { await vm?.stop(); await vm?.destroy(); if(disk){await disk.close(); disk=undefined; write("Festplatte geschlossen.");} write("Emulator beendet."); } catch(e) { write(String(e)); }
-  finally { disk?.abort(); disk=undefined; vm = undefined; start.disabled = false; }
+  finally { document.documentElement.dataset.vmState="idle"; disk?.abort(); disk=undefined; vm = undefined; start.disabled = false; }
 };
 
 const keys: Record<string, number> = {Esc:1,Enter:28,Space:57,Backspace:14,Tab:15,F1:59,F2:60,F8:66,F12:88,Up:72,Down:80,Left:75,Right:77};
