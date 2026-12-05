@@ -24,7 +24,8 @@ export function setupTrackpad(send:Send){
   if(e.pointerId!==pointer)return;e.preventDefault();pointer=null;
   if(distance<7&&performance.now()-started<350)click();
  });
- for(const type of ["pointercancel","lostpointercapture"])pad.addEventListener(type,()=>{pointer=null;release();});
+ pad.addEventListener("pointercancel",()=>{pointer=null;release();});
+ pad.addEventListener("lostpointercapture",()=>{if(pointer!==null){pointer=null;release();}});
  pad.addEventListener("contextmenu",e=>e.preventDefault());
  document.getElementById("mouse-left")!.addEventListener("click",()=>click());
  document.getElementById("mouse-right")!.addEventListener("click",()=>click(true));
