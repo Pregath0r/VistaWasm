@@ -107,60 +107,63 @@ const chord=(mods:string[],name:string)=>{
 const keyboard=get("keyboard");
 const shortcuts=document.createElement("div");shortcuts.className="key-row shortcuts";
 const shortcut=document.createElement("button");shortcut.type="button";shortcut.textContent="Shift + F10 · Setup-Konsole";shortcut.onclick=()=>chord(["Shift"],"F10");shortcuts.append(shortcut);keyboard.append(shortcuts);
-const diagnosticRow=document.createElement("div");diagnosticRow.className="key-row shortcuts";
-const diagnostic=document.createElement("button");diagnostic.type="button";diagnostic.textContent="UDF-Diagnose (DE)";
-diagnostic.onclick=async()=>{
- if(!vm || document.documentElement.dataset.vmState!=="running")return;
- if(!confirm("Ist die Windows-Eingabeaufforderung geöffnet und bereit (nicht DiskPart)?"))return;
- const current=vm;
- diagnostic.disabled=true;
- try {
-  // German WinPE keyboard: Y/Z exchanged; backslash is AltGr+ß.
-  const text="reg query hklm\\system\\currentcontrolset\\services\\udfs & dir x:\\windows\\system32\\drivers\\udfs.sys";
-  for(const ch of text){
-   if(vm!==current || document.documentElement.dataset.vmState!=="running")break;
-   let codes:number[];
-   if(ch==="\\")codes=[224,56,12,140,224,184];
-   else if(ch===":")codes=[42,52,180,170];
-   else if(ch==="&")codes=[42,7,135,170];
-   else {
-    const k=ch===" "?"Space":ch==="y"?"Z":ch==="z"?"Y":ch.toUpperCase();
-    const code=keys[k];if(code===undefined)throw new Error("Unbekanntes Zeichen: "+ch);
-    codes=[code,code|128];
-   }
-   sendKeys(codes);
-   await new Promise(resolve=>setTimeout(resolve,35));
-  }
-  if(vm===current && document.documentElement.dataset.vmState==="running")sendKeys([28,156]);
- }finally{diagnostic.disabled=false;}
-};
-diagnosticRow.append(diagnostic);
-const repair=document.createElement("button");repair.type="button";repair.textContent="UDF aktivieren (Test)";
-repair.onclick=async()=>{
- if(!vm || document.documentElement.dataset.vmState!=="running")return;
- if(!confirm("Windows-Setup-Konsole bereit? Dieser Test ändert nur den UDF-Dienst im laufenden Gast und versucht ihn zu starten."))return;
- const current=vm;repair.disabled=true;diagnostic.disabled=true;
+
+const textPanel=document.createElement("div");textPanel.className="guest-text";
+textPanel.innerHTML='<label for="guest-input">Text an Windows senden</label><textarea id="guest-input" rows="3" placeholder="Text eingeben oder einfügen…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><div class="key-row"><select id="guest-layout" aria-label="Gast-Tastaturlayout"><option value="de">Deutsch</option><option value="us">Englisch (US)</option></select><button id="guest-paste" type="button">Einfügen</button><button id="guest-send" type="button">Senden</button><button id="guest-enter" type="button">Enter</button></div><small id="guest-feedback" role="status">Text wird als Tastatureingabe an das aktive Gastfenster gesendet.</small>';
+keyboard.append(textPanel);
+const field=get<HTMLTextAreaElement>("guest-input"),layout=get<HTMLSelectElement>("guest-layout"),feedback=get("guest-feedback");
+const paste=get<HTMLButtonElement>("guest-paste"),send=get<HTMLButtonElement>("guest-send"),enter=get<HTMLButtonElement>("guest-enter");
+let sending=false;
+function encodeChar(ch:string,de:boolean):number[]{
+ const tap=(k:number)=>[k,k|128];
+ const shift=(k:number)=>[42,k,k|128,170];
+ const altgr=(k:number)=>[224,56,k,k|128,224,184];
+ if(ch===" ")return tap(57);
+ if(/^[a-zA-Z]$/.test(ch)){
+  let k=ch.toUpperCase();if(de&&k==="Y")k="Z";else if(de&&k==="Z")k="Y";
+  return ch===ch.toUpperCase()?shift(keys[k]):tap(keys[k]);
+ }
+ if(/^[0-9]$/.test(ch))return tap(keys[ch]);
+ const plain:Record<string,number>=de?{".":52,",":51,"-":53,"+":27,"#":43,"<":86,"ß":12,"ä":40,"ö":39,"ü":26}:{".":52,",":51,"-":12,"=":13,"[":26,"]":27,"\\":43,";":39,"'":40,"/":53};
+ const shifted:Record<string,number>=de?{"!":2,'"':3,"§":4,"$":5,"%":6,"&":7,"/":8,"(":9,")":10,"=":11,"?":12,"*":27,"'":43,">":86,":":52,";":51,"_":53,"Ä":40,"Ö":39,"Ü":26,"°":41}:{"!":2,"@":3,"#":4,"$":5,"%":6,"^":7,"&":8,"*":9,"(":10,")":11,"_":12,"+":13,"{":26,"}":27,"|":43,":":39,'"':40,"<":51,">":52,"?":53,"~":41};
+ const alt:Record<string,number>={"@":16,"€":18,"{":8,"[":9,"]":10,"}":11,"\\":12,"|":86};
+ if(de&&alt[ch]!==undefined)return altgr(alt[ch]);
+ if(shifted[ch]!==undefined)return shift(shifted[ch]);
+ if(plain[ch])return tap(plain[ch]);
+ if(!de&&ch===String.fromCharCode(96))return tap(41);
+ throw new Error("Nicht unterstütztes Zeichen: "+JSON.stringify(ch));
+}
+async function transmit(withEnter:boolean){
+ if(sending)return;
+ if(!vm||document.documentElement.dataset.vmState!=="running"){feedback.textContent="Bitte zuerst die VM starten.";return;}
+ const current=vm,original=field.value;
+ if(/[\r\n]/.test(original)){feedback.textContent="Bitte jeweils nur eine Zeile senden.";return;}
+ let sequence:number[][];
+ try{sequence=Array.from(original,ch=>encodeChar(ch,layout.value==="de"));}
+ catch(e){feedback.textContent=String(e);return;}
+ if(!sequence.length&&!withEnter)return;
+ sending=true;field.disabled=true;layout.disabled=true;send.disabled=enter.disabled=paste.disabled=true;
+ feedback.textContent="Sende Text…";
  try{
-  // Use German keyboard scan codes, including shifted underscore and slash.
-  const text="reg add hklm\\system\\currentcontrolset\\services\\udfs /v start /t reg_dword /d 3 /f && net start udfs";
-  for(const ch of text){
-   if(vm!==current || document.documentElement.dataset.vmState!=="running")return;
-   let codes:number[];
-   if(ch==="\\")codes=[224,56,12,140,224,184];
-   else if(ch==="/")codes=[42,8,136,170];
-   else if(ch==="_")codes=[42,53,181,170];
-   else if(ch==="&")codes=[42,7,135,170];
-   else {
-    const k=ch===" "?"Space":ch==="y"?"Z":ch==="z"?"Y":ch.toUpperCase();
-    const code=keys[k];if(code===undefined)throw new Error("Unbekanntes Zeichen: "+ch);
-    codes=[code,code|128];
-   }
-   sendKeys(codes);await new Promise(resolve=>setTimeout(resolve,35));
+  for(const codes of sequence){
+   if(vm!==current||document.documentElement.dataset.vmState!=="running")throw new Error("VM wurde beendet.");
+   sendKeys(codes);await new Promise(resolve=>setTimeout(resolve,30));
   }
-  if(vm===current && document.documentElement.dataset.vmState==="running")sendKeys([28,156]);
- }finally{repair.disabled=false;diagnostic.disabled=false;}
+  if(vm!==current||document.documentElement.dataset.vmState!=="running")throw new Error("VM wurde beendet.");
+  if(withEnter)sendKeys([28,156]);
+  field.value="";feedback.textContent=withEnter?"Text und Enter gesendet.":"Text gesendet. Enter führt den Befehl aus.";
+ }catch(e){feedback.textContent=String(e);}
+ finally{sending=false;field.disabled=false;layout.disabled=false;send.disabled=enter.disabled=paste.disabled=false;}
+}
+paste.onclick=async()=>{
+ try{const text=await navigator.clipboard.readText();field.setRangeText(text,field.selectionStart,field.selectionEnd,"end");feedback.textContent="Text eingefügt.";}
+ catch{field.focus();feedback.textContent="Zum Einfügen im Textfeld lange drücken und Einfügen wählen.";}
 };
-diagnosticRow.append(repair);keyboard.append(diagnosticRow);
+send.onclick=()=>void transmit(false);
+enter.onclick=()=>void transmit(true);
+field.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"&&!e.isComposing){e.preventDefault();void transmit(true);}});
+field.addEventListener("keyup",e=>e.stopPropagation());
+
 
 const rows=[["Esc","F1","F2","F3","F4","F5","F6"],["F7","F8","F9","F10","F11","F12"],["Shift","Ctrl","Alt","Tab"],[..."1234567890"],[..."QWERTYUIOP"],[..."ASDFGHJKL"],[..."ZXCVBNM",".","/","-"],["Left","Up","Down","Right"],["Space","Backspace","Enter"]];
 for(const names of rows){
