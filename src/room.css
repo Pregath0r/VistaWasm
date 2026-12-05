@@ -104,3 +104,20 @@
 .hero-focus .focus-information h2{font-size:30px}
 .hero-focus .focus-versions{display:none}
 @media(max-width:600px){#exhibit-dialog.hero-focus{margin:auto auto 12px;max-height:55dvh}}
+
+/* Dedicated high-quality gallery. The older navigation remains underneath, paused. */
+.digital-layer{position:absolute;inset:0;z-index:20;background:#171b1b;overflow:hidden}
+.digital-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.digital-loading{position:absolute;inset:0;display:grid;place-items:center;z-index:5;background:#181b1b;color:#e5d7ba;font:22px Georgia,serif}
+.digital-hud{position:absolute;inset:0;pointer-events:none;color:#eee4d0;user-select:none;z-index:2}
+.digital-hud>span{position:absolute;top:24px;left:50%;transform:translateX(-50%);white-space:nowrap;font:11px system-ui;letter-spacing:3px;text-shadow:0 2px 6px #000}
+.digital-hud button{pointer-events:auto;background:#202521bb;color:#f1e4cc;border:1px solid #bba67b88;border-radius:4px;padding:10px 14px;font:600 13px system-ui;cursor:pointer}
+.digital-exit{position:absolute;top:14px;left:14px}.digital-lock{position:absolute;top:14px;right:14px}
+.digital-hint{position:absolute;left:50%;top:60%;transform:translateX(-50%);white-space:nowrap;padding:9px 14px;background:#1a1d1cb0;border:1px solid #d5bd8b55;font:14px system-ui;border-radius:4px}.digital-hint:empty{display:none}
+.digital-stick{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:clamp(100px,21vw,142px);aspect-ratio:1;border:1px solid #fff9;border-radius:50%;background:#15171566;pointer-events:auto;touch-action:none}
+.digital-stick i{position:absolute;left:50%;top:50%;width:43%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#e8dfc68c;border:1px solid #fff9;pointer-events:none}
+.digital-hud .digital-use{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:calc(48px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;touch-action:none}.digital-use:disabled{opacity:.3}
+.room-scene:has(.digital-layer){height:100dvh;border:0;border-radius:0;overflow:hidden}
+#museum-room:has(.digital-layer){max-width:none;padding:0;min-height:100dvh}
+#museum-room:has(.digital-layer) .room-header,#museum-room:has(.digital-layer) .room-footer{display:none}
+@media(max-width:600px){.digital-hud>span{left:auto;right:12px;transform:none;font-size:9px;letter-spacing:1px}}
