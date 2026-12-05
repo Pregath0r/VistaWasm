@@ -107,6 +107,35 @@ const chord=(mods:string[],name:string)=>{
 const keyboard=get("keyboard");
 const shortcuts=document.createElement("div");shortcuts.className="key-row shortcuts";
 const shortcut=document.createElement("button");shortcut.type="button";shortcut.textContent="Shift + F10 · Setup-Konsole";shortcut.onclick=()=>chord(["Shift"],"F10");shortcuts.append(shortcut);keyboard.append(shortcuts);
+const diagnosticRow=document.createElement("div");diagnosticRow.className="key-row shortcuts";
+const diagnostic=document.createElement("button");diagnostic.type="button";diagnostic.textContent="UDF-Diagnose (DE)";
+diagnostic.onclick=async()=>{
+ if(!vm || document.documentElement.dataset.vmState!=="running")return;
+ if(!confirm("Ist die Windows-Eingabeaufforderung geöffnet und bereit (nicht DiskPart)?"))return;
+ const current=vm;
+ diagnostic.disabled=true;
+ try {
+  // German WinPE keyboard: Y/Z exchanged; backslash is AltGr+ß.
+  const text="reg query hklm\\system\\currentcontrolset\\services\\udfs & dir x:\\windows\\system32\\drivers\\udfs.sys";
+  for(const ch of text){
+   if(vm!==current || document.documentElement.dataset.vmState!=="running")break;
+   let codes:number[];
+   if(ch==="\\")codes=[224,56,12,140,224,184];
+   else if(ch===":")codes=[42,52,180,170];
+   else if(ch==="&")codes=[42,7,135,170];
+   else {
+    const k=ch===" "?"Space":ch==="y"?"Z":ch==="z"?"Y":ch.toUpperCase();
+    const code=keys[k];if(code===undefined)throw new Error("Unbekanntes Zeichen: "+ch);
+    codes=[code,code|128];
+   }
+   sendKeys(codes);
+   await new Promise(resolve=>setTimeout(resolve,35));
+  }
+  if(vm===current && document.documentElement.dataset.vmState==="running")sendKeys([28,156]);
+ }finally{diagnostic.disabled=false;}
+};
+diagnosticRow.append(diagnostic);keyboard.append(diagnosticRow);
+
 const rows=[["Esc","F1","F2","F3","F4","F5","F6"],["F7","F8","F9","F10","F11","F12"],["Shift","Ctrl","Alt","Tab"],[..."1234567890"],[..."QWERTYUIOP"],[..."ASDFGHJKL"],[..."ZXCVBNM",".","/","-"],["Left","Up","Down","Right"],["Space","Backspace","Enter"]];
 for(const names of rows){
  const row=document.createElement("div");row.className="key-row";
