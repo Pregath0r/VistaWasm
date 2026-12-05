@@ -28,6 +28,9 @@ let opener:HTMLButtonElement|null=null;
 let enteringGuest=false;
 const preview=new URLSearchParams(location.search).get("preview")==="1";
 let gallery:ReturnType<typeof createGallery>|undefined;
+let digital:import("./digital-babylon").DigitalGallery|undefined;
+let digitalLoading=false;
+const activeGallery=()=>digital??gallery;
 const sceneHost=root.querySelector<HTMLElement>(".room-scene")!;
 const stage=document.createElement("div");stage.className="gallery3d-stage";stage.setAttribute("aria-label","Museum in 3D");
 const controls=document.createElement("div");controls.className="gallery3d-controls";
@@ -38,10 +41,16 @@ try {
  sceneHost.classList.add("has-3d");sceneHost.append(controls);
  controls.querySelector("button")!.onclick=()=>gallery?.lock();
 } catch(e){stage.remove();console.warn("3D nicht verfügbar; Raumansicht bleibt nutzbar.",e);}
+async function enterDigital(version?:string){
+ if(digitalLoading||digital)return;digitalLoading=true;
+ const layer=document.createElement("div");layer.className="digital-layer";sceneHost.append(layer);const loading=document.createElement("div");loading.className="digital-loading";loading.textContent="The Digital Decade wird geladen …";layer.append(loading);
+ try{const {createDigitalGallery}=await import("./digital-babylon");digital=await createDigitalGallery(layer,id=>approach(3,id),()=>{digital?.dispose();digital=undefined;layer.remove();gallery?.back();});loading.remove();if(version){digital.fly(3,()=>{digital?.pause();openZone(zones[3],version);},version);}}
+ catch(e){layer.remove();console.warn("Babylon scene unavailable",e);gallery?.back();openZone(zones[3],version);}finally{digitalLoading=false;}
+}
 function approach(i:number,version?:string){
- if(enteringGuest||dialog.open||gallery?.isBusy())return;
- if(gallery){gallery.fly(i,()=>{gallery?.pause();openZone(zones[i],version);},version);}
- else openZone(zones[i],version);
+ if(enteringGuest||dialog.open||digitalLoading||activeGallery()?.isBusy())return;
+ if(i===3&&!digital){if(gallery){gallery.fly(3,()=>{gallery?.pause();void enterDigital(version);},version);}else void enterDigital(version);return;}
+ const active=activeGallery();if(active){active.fly(i,()=>{active.pause();openZone(zones[i],version);},version);}else openZone(zones[i],version);
 }
 function openZone(z:Zone,version?:string){
  const available=exhibits.filter(e=>version?e.id===version:z.ids.includes(e.id));
@@ -63,8 +72,8 @@ function openZone(z:Zone,version?:string){
  const demo=document.createElement("button");demo.type="button";demo.textContent="Bildschirm ausprobieren · FreeDOS-Test";demo.className="guest-demo";
  demo.onclick=async()=>{if(enteringGuest)return;enteringGuest=true;demo.disabled=true;
  try{const {openGuest}=await import("./guest-theater");dialog.close();root.hidden=true;
- await openGuest(()=>{enteringGuest=false;root.hidden=false;gallery?.back();opener?.focus();});}
- catch(e){enteringGuest=false;root.hidden=false;gallery?.back();demo.disabled=false;console.error(e);}
+ await openGuest(()=>{enteringGuest=false;root.hidden=false;activeGallery()?.back();opener?.focus();});}
+ catch(e){enteringGuest=false;root.hidden=false;activeGallery()?.back();demo.disabled=false;console.error(e);}
  };
  dialog.querySelector(".focus-information")!.append(demo);
  }
