@@ -134,7 +134,33 @@ diagnostic.onclick=async()=>{
   if(vm===current && document.documentElement.dataset.vmState==="running")sendKeys([28,156]);
  }finally{diagnostic.disabled=false;}
 };
-diagnosticRow.append(diagnostic);keyboard.append(diagnosticRow);
+diagnosticRow.append(diagnostic);
+const repair=document.createElement("button");repair.type="button";repair.textContent="UDF aktivieren (Test)";
+repair.onclick=async()=>{
+ if(!vm || document.documentElement.dataset.vmState!=="running")return;
+ if(!confirm("Windows-Setup-Konsole bereit? Dieser Test ändert nur den UDF-Dienst im laufenden Gast und versucht ihn zu starten."))return;
+ const current=vm;repair.disabled=true;diagnostic.disabled=true;
+ try{
+  // Use German keyboard scan codes, including shifted underscore and slash.
+  const text="reg add hklm\\system\\currentcontrolset\\services\\udfs /v start /t reg_dword /d 3 /f && net start udfs";
+  for(const ch of text){
+   if(vm!==current || document.documentElement.dataset.vmState!=="running")return;
+   let codes:number[];
+   if(ch==="\\")codes=[224,56,12,140,224,184];
+   else if(ch==="/")codes=[42,8,136,170];
+   else if(ch==="_")codes=[42,53,181,170];
+   else if(ch==="&")codes=[42,7,135,170];
+   else {
+    const k=ch===" "?"Space":ch==="y"?"Z":ch==="z"?"Y":ch.toUpperCase();
+    const code=keys[k];if(code===undefined)throw new Error("Unbekanntes Zeichen: "+ch);
+    codes=[code,code|128];
+   }
+   sendKeys(codes);await new Promise(resolve=>setTimeout(resolve,35));
+  }
+  if(vm===current && document.documentElement.dataset.vmState==="running")sendKeys([28,156]);
+ }finally{repair.disabled=false;diagnostic.disabled=false;}
+};
+diagnosticRow.append(repair);keyboard.append(diagnosticRow);
 
 const rows=[["Esc","F1","F2","F3","F4","F5","F6"],["F7","F8","F9","F10","F11","F12"],["Shift","Ctrl","Alt","Tab"],[..."1234567890"],[..."QWERTYUIOP"],[..."ASDFGHJKL"],[..."ZXCVBNM",".","/","-"],["Left","Up","Down","Right"],["Space","Backspace","Enter"]];
 for(const names of rows){
