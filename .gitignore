@@ -46,3 +46,12 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+node_modules/
+dist/
+public/firmware/
+*.iso
+*.img
+*.vhd
+*.vmdk
+*.bin
