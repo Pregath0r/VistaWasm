@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VistaWASM</title></head>
+<body><main><h1>VistaWASM</h1><p>Experimentelle x86-VM · Gastnetzwerk ohne Backend</p>
+<label>SeaBIOS <input id="bios" type="file"></label>
+<label>VGA BIOS <input id="vga" type="file"></label>
+<label>ISO (optional) <input id="iso" type="file" accept=".iso"></label>
+<label>RAM <select id="ram"><option value="64">64 MiB</option><option value="512">512 MiB</option><option value="1024">1024 MiB</option></select></label>
+<button id="start">Start</button><button id="stop" disabled>Beenden</button>
+<div id="screen"><div style="white-space:pre;font:14px monospace;line-height:14px"></div><canvas style="display:none"></canvas></div>
+<pre id="log" aria-live="polite"></pre></main><script type="module" src="/src/main.ts"></script></body></html>
