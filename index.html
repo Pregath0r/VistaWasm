@@ -12,10 +12,10 @@
 <label class="field" for="iso"><strong>Installationsmedium</strong><small>Windows Vista oder andere bootfähige ISO</small></label>
 <input id="iso" type="file" accept=".iso">
 <button id="clear-iso" class="quiet" type="button" disabled>ISO entfernen</button>
-<label class="option"><span><strong>FreeDOS-Testsystem</strong><small>Startet ohne ISO und ohne Festplatte</small></span><input id="demo" type="checkbox" checked></label>
-<label class="option"><span><strong>Virtuelle Festplatte</strong><small>32 GiB · lokal · experimentell</small></span><input id="disk-enabled" type="checkbox"></label>
+<label class="option"><span><strong>FreeDOS-Testsystem</strong><small>Startet ohne ISO (auch mit Testfestplatte)</small></span><input id="demo" type="checkbox" checked></label>
+<label class="option"><span><strong>Virtuelle Festplatte</strong><small>32 GiB · flüchtiger Kompatibilitätstest</small></span><input id="disk-enabled" type="checkbox"></label>
 <label class="option" for="ram"><span><strong>Arbeitsspeicher</strong><small>Für Vista: 1024 MiB</small></span><select id="ram"><option value="64">64 MiB</option><option value="512">512 MiB</option><option value="1024">1024 MiB</option><option value="2048">2048 MiB</option></select></label>
-<p class="hint">Für die Installation die Festplatte aktivieren. Danach ISO entfernen und Festplatte aktiv lassen. Windows vor dem Beenden herunterfahren. Browserdaten nicht löschen.</p>
+<p class="hint">Die Testfestplatte verliert alle Änderungen beim Beenden oder Neuladen. Noch keine dauerhafte Vista-Installation durchführen. Geschriebene Blöcke belegen RAM.</p>
 <details class="advanced"><summary>Optionale Firmware-Einstellungen</summary><label>SeaBIOS <input id="bios" type="file"></label><label>VGA BIOS <input id="vga" type="file"></label><p class="hint">Standard-Firmware wird von GitHub geladen. Eigene ISO-Dateien bleiben lokal.</p></details>
 </section>
 <details class="diagnostics"><summary>Diagnose &amp; Protokoll</summary><button id="export-log">Debug-Protokoll speichern</button><pre id="log" aria-live="polite"></pre></details>
