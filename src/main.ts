@@ -13,8 +13,15 @@ async function image(id: string) {
 start.onclick = async () => {
   start.disabled = true;
   try {
-    const bios = await image("bios"), vga_bios = await image("vga");
-    if (!bios || !vga_bios) throw new Error("Bitte beide BIOS-Dateien auswählen.");
+    const firmware = async (id: string, filename: string) => {
+      const local = await image(id);
+      if (local) return local;
+      write("Lade " + filename + " von v86 (GitHub).");
+      const response = await fetch("https://raw.githubusercontent.com/copy/v86/master/bios/" + filename, { credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!response.ok) throw new Error("Firmware konnte nicht geladen werden: " + response.status);
+      return { buffer: await response.arrayBuffer() };
+    };
+    const [bios, vga_bios] = await Promise.all([firmware("bios", "seabios.bin"), firmware("vga", "vgabios.bin")]);
     const cdrom = await image("iso");
     vm = new V86({ wasm_path: wasmUrl, bios, vga_bios, cdrom,
       memory_size: Number(get<HTMLSelectElement>("ram").value) * 1024 * 1024,
