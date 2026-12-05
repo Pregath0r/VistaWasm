@@ -29,12 +29,25 @@ def model(name):
 def texture(name):
     data=files(name)
     for channel in ("diff","nor_gl","rough"):
-        item=data[channel]["1k"]
-        fmt="jpg" if "jpg" in item else "png"
+        item=data.get(channel) or data.get({"diff":"diffuse","nor_gl":"normal","rough":"roughness"}[channel])
+        if not item:
+            # Poly Haven also provides PBR texture sets through the glTF package.
+            package=data.get("gltf",{}).get("2k",{}).get("gltf") or data.get("gltf",{}).get("1k",{}).get("gltf")
+            if package:
+                aliases={"diff":("diff","basecolor","albedo"),"nor_gl":("nor_gl","normal"),"rough":("rough",)}[channel]
+                for path,info in package.get("include",{}).items():
+                    if any(a in path.lower() for a in aliases) and pathlib.Path(path).suffix.lower() in (".jpg",".png",".jpeg"):
+                        download(info["url"],ROOT/name/(channel+pathlib.Path(path).suffix.lower()))
+                        break
+                else: raise ValueError(f"{name}: no {channel} in {list(data)}")
+                continue
+            raise ValueError(f"{name}: no {channel} in {list(data)}")
+        item=item.get("2k") or item.get("1k")
+        fmt=next(f for f in ("jpg","png") if f in item)
         download(item[fmt]["url"],ROOT/name/(channel+"."+fmt))
 def hdri():
     download(files("studio_small_03")["hdri"]["1k"]["hdr"]["url"],ROOT/"studio.hdr")
-jobs=[(model,n) for n in ("metal_office_desk","modern_arm_chair_01","potted_plant_01","desk_lamp_arm_01")]+[(texture,n) for n in ("wood_floor","wood_table_001")]+[(lambda _:hdri(),"studio")]
+jobs=[(model,n) for n in ("metal_office_desk","modern_arm_chair_01","potted_plant_01","desk_lamp_arm_01")]+[(texture,n) for n in ("wood_floor","wood_table_001","wood_floor_001","wood_planks")]+[(lambda _:hdri(),"studio")]
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
     futures={pool.submit(fn,n):n for fn,n in jobs}
     for future in concurrent.futures.as_completed(futures):
