@@ -20,3 +20,26 @@ jobs:
         with:
           name: vistawasm-browser-build
           path: dist/
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Fetch upstream firmware for test
+        run: |
+          mkdir -p test-media
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/copy/v86/master/bios/seabios.bin -o test-media/seabios.bin
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/copy/v86/master/bios/vgabios.bin -o test-media/vgabios.bin
+      - name: Test firmware boot
+        run: |
+          npm run preview -- --port 4173 --strictPort > /tmp/vistawasm-preview.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/boot.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firmware-test-results
+          path: test-results/
+          if-no-files-found: ignore
