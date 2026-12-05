@@ -6,7 +6,7 @@
 <label>VGA BIOS <input id="vga" type="file"></label>
 </details>
 <label><input id="demo" type="checkbox" checked> FreeDOS-Testsystem (wenn keine ISO gewählt)</label><label>ISO (optional) <input id="iso" type="file" accept=".iso"></label>
-<label>RAM <select id="ram"><option value="64">64 MiB</option><option value="512">512 MiB</option><option value="1024">1024 MiB</option></select></label>
+<label><input id="disk-enabled" type="checkbox"> Lokale 32-GiB-Festplatte (experimentell)</label><p>Für Vista-Installation aktivieren. Nach Installation ISO abwählen, Festplatte aktiv lassen. Vor dem Beenden Windows herunterfahren. Browserdaten nicht löschen.</p><label>RAM <select id="ram"><option value="64">64 MiB</option><option value="512">512 MiB</option><option value="1024">1024 MiB</option><option value="2048">2048 MiB (Desktop empfohlen)</option></select></label>
 <button id="start">Start</button><button id="stop" disabled>Beenden</button>
 <div id="screen"><div style="white-space:pre;font:14px monospace;line-height:14px"></div><canvas style="display:none"></canvas></div>
 <details><summary>Bildschirmtastatur (US)</summary><div id="keyboard"></div></details><button id="export-log">Debug-Protokoll speichern</button><pre id="log" aria-live="polite"></pre></main><script type="module" src="/src/main.ts"></script></body></html>
