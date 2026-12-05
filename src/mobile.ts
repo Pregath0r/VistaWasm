@@ -2,9 +2,11 @@ const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const start=el<HTMLButtonElement>("start"),stop=el<HTMLButtonElement>("stop"),iso=el<HTMLInputElement>("iso"),clear=el<HTMLButtonElement>("clear-iso"),expand=el<HTMLButtonElement>("expand"),display=el("display"),screen=el("screen"),status=el("vm-status");
 const controls=Array.from(document.querySelectorAll<HTMLInputElement|HTMLSelectElement>(".settings input,.settings select"));
 function sync(){
- const running=start.disabled && !stop.disabled;
+ const state=document.documentElement.dataset.vmState;
+ const running=state==="running" && start.disabled;
  const busy=start.disabled;
- status.textContent=running?"VM aktiv":busy?"Startet…":"Bereit";
+ status.textContent=running?"VM aktiv":busy?"Startet…":state==="error"?"Fehler":"Bereit";
+ if(state==="error") (document.querySelector(".diagnostics") as HTMLDetailsElement).open=true;
  display.classList.toggle("active",busy);
  controls.forEach(c=>c.disabled=busy);
  clear.disabled=busy || !iso.files?.length;
@@ -30,6 +32,7 @@ function setExpanded(v:boolean){
 }
 expand.onclick=()=>setExpanded(!expanded);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&expanded)setExpanded(false);});
+new MutationObserver(sync).observe(document.documentElement,{attributes:true,attributeFilter:["data-vm-state"]});
 window.addEventListener("resize",resize);
 sync();
 export {};
