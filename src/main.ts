@@ -23,7 +23,9 @@ start.onclick = async () => {
     };
     const [bios, vga_bios] = await Promise.all([firmware("bios", "seabios.bin"), firmware("vga", "vgabios.bin")]);
     const file = get<HTMLInputElement>("iso").files?.[0];
-    const cdrom = file ? { buffer: file, async: true } : undefined;
+    // Upstream buffer_from_object supports File + async at runtime; v86.d.ts omits this browser-only variant.
+    type CdromImage = NonNullable<ConstructorParameters<typeof V86>[0]["cdrom"]>;
+    const cdrom = file ? ({ buffer: file, async: true } as unknown as CdromImage) : undefined;
     const demo = !file && get<HTMLInputElement>("demo").checked;
     let fda: {buffer: ArrayBuffer} | undefined;
     if (demo) {
