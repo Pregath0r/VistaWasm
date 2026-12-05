@@ -53,3 +53,12 @@
 .gallery3d-stage.pointer-locked:after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #fff9;border-radius:50%;pointer-events:none}
 .room-scene.has-3d{height:clamp(530px,78vh,1000px);min-height:0;overflow:hidden}
 @media(max-width:900px){.has-3d .room-stations{overflow:auto;justify-content:flex-start}.has-3d .room-station{flex:0 0 116px}.gallery3d-controls span{display:none}}
+
+.guest-theater{position:fixed;inset:0;z-index:100;background:#030505;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:guest-arrival .45s ease both}
+.guest-theater-bar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;background:#171b1b;color:#b9b5a9;font-size:12px}
+.guest-theater-bar button,.guest-demo{font:600 13px system-ui;padding:9px 13px;border:1px solid #c1a47755;background:#302d24;color:#e9dfc8;border-radius:4px;cursor:pointer}
+.guest-theater-screen{flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:auto;color:#ddd;outline:none}
+.guest-theater-screen>div{max-width:100%;overflow:auto}.guest-theater-screen canvas{max-width:100%;max-height:calc(100dvh - 100px);width:auto!important;height:auto!important;object-fit:contain;image-rendering:auto}
+.guest-theater-status{font-size:12px;color:#a6a6a0;margin:6px 10px 12px;text-align:center}
+@keyframes guest-arrival{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.guest-theater{animation:none}}
