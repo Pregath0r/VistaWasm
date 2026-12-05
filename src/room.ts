@@ -24,6 +24,8 @@ function books(i:number){
 }
 root.innerHTML='<header class="room-header"><div class="room-sign"><span>WINDOWS HISTORY MACHINE</span><strong>Das Computermuseum</strong><small>1985 — 2021 · Eine Zeitreise</small></div><p>Wähle einen Rechner, um seine Geschichte zu entdecken.</p></header><div class="room-scene"><div class="room-ceiling"></div><div class="room-backwall"></div><div class="room-floor"></div><div class="room-shelves">'+[0,1,2,3,4].map(books).join("")+'</div><div class="room-stations">'+zones.map((z,i)=>'<button type="button" class="room-station station-'+z.kind+'" data-zone="'+i+'"><span class="station-light"></span><span class="station-art">'+computer(z)+'</span><span class="station-desk"><span class="station-plaque"><small>'+z.years+'</small><strong>'+z.name+'</strong><span>Entdecken →</span></span></span></button>').join("")+'</div><div class="room-rope" aria-hidden="true"><i></i><i></i><i></i></div></div><footer class="room-footer"><span>Ständige Ausstellung · 19 Windows-Versionen</span><span>Ein unabhängiges, digitales Museum</span></footer>';
 let opener:HTMLButtonElement|null=null;
+let enteringGuest=false;
+const preview=new URLSearchParams(location.search).get("preview")==="1";
 let gallery:ReturnType<typeof createGallery>|undefined;
 const sceneHost=root.querySelector<HTMLElement>(".room-scene")!;
 const stage=document.createElement("div");stage.className="gallery3d-stage";stage.setAttribute("aria-label","Museum in 3D");
@@ -36,7 +38,7 @@ try {
  controls.querySelector("button")!.onclick=()=>gallery?.lock();
 } catch(e){stage.remove();console.warn("3D nicht verfügbar; Raumansicht bleibt nutzbar.",e);}
 function approach(i:number){
- if(dialog.open||gallery?.isBusy())return;
+ if(enteringGuest||dialog.open||gallery?.isBusy())return;
  if(gallery){gallery.fly(i,()=>{gallery?.pause();openZone(zones[i]);});}
  else openZone(zones[i]);
 }
@@ -55,8 +57,17 @@ function openZone(z:Zone){
  }
  for(const e of available){const b=document.createElement("button");b.type="button";b.dataset.version=e.id;b.textContent=e.name;b.onclick=()=>select(e.id);versions.append(b);}
  select(z.ids.includes("vista")?"vista":available[0].id);
+ if(preview&&z.ids.includes("vista")){
+ const demo=document.createElement("button");demo.type="button";demo.textContent="Bildschirm ausprobieren · FreeDOS-Test";demo.className="guest-demo";
+ demo.onclick=async()=>{if(enteringGuest)return;enteringGuest=true;demo.disabled=true;
+ try{const {openGuest}=await import("./guest-theater");dialog.close();root.hidden=true;
+ await openGuest(()=>{enteringGuest=false;root.hidden=false;gallery?.back();opener?.focus();});}
+ catch(e){enteringGuest=false;root.hidden=false;gallery?.back();demo.disabled=false;console.error(e);}
+ };
+ dialog.querySelector(".focus-information")!.append(demo);
+ }
  dialog.querySelector("#room-back")!.addEventListener("click",()=>dialog.close());
  dialog.showModal();
 }
 root.querySelectorAll<HTMLButtonElement>(".room-station").forEach(b=>b.onclick=()=>{opener=b;approach(Number(b.dataset.zone));});
-dialog.addEventListener("close",()=>{gallery?.back();opener?.focus();});
+dialog.addEventListener("close",()=>{if(!enteringGuest){gallery?.back();opener?.focus();}});
