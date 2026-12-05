@@ -8,7 +8,7 @@ OUT=ROOT/"digital-decade";OUT.mkdir(parents=True,exist_ok=True)
 random.seed(72)
 bpy.ops.object.select_all(action="SELECT");bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine="CYCLES";scene.cycles.samples=32;scene.cycles.use_denoising=True
+scene.render.engine="CYCLES";scene.cycles.samples=64;scene.cycles.use_denoising=True
 scene.world.color=(.10,.10,.10)
 scene.view_settings.view_transform="AgX"
 scene.render.resolution_x=1440;scene.render.resolution_y=900;scene.render.resolution_percentage=100
@@ -21,6 +21,10 @@ def image_material(name,color,path,repeat=1):
     coord=nodes.new("ShaderNodeTexCoord");mapping=nodes.new("ShaderNodeMapping");mapping.inputs["Scale"].default_value=(repeat,repeat,repeat);links.new(coord.outputs["UV"],mapping.inputs["Vector"])
     for channel in ("diff","nor_gl","rough"):
         files=list((ROOT/path).glob(channel+".*"))
+        if not files:
+            for alternative in ("wood_floor_001","wood_planks"):
+                files=list((ROOT/alternative).glob(channel+".*"))
+                if files:break
         if not files:continue
         n=nodes.new("ShaderNodeTexImage");n.image=bpy.data.images.load(str(files[0].resolve()),check_existing=True);links.new(mapping.outputs["Vector"],n.inputs["Vector"])
         if channel=="diff":links.new(n.outputs["Color"],p.inputs["Base Color"])
@@ -172,6 +176,62 @@ bpy.ops.object.camera_add(location=(0,-4.75,1.68))
 cam=bpy.context.object;cam.name="PreviewCamera";cam.rotation_euler=(Vector((0,3.1,1.5))-cam.location).to_track_quat("-Z","Y").to_euler();cam.data.lens=25;scene.camera=cam
 # Save editable source plus runtime-ready GLB. Area lights are rendered offline, not exported.
 bpy.ops.wm.save_as_mainfile(filepath=str((OUT/"digital-decade.blend").resolve()))
-bpy.ops.export_scene.gltf(filepath=str((OUT/"room.glb").resolve()),export_format="GLB",export_apply=True,export_lights=False)
 scene.render.filepath=str((OUT/"preview.png").resolve());bpy.ops.render.render(write_still=True)
+# Bake static diffuse color plus direct and bounced light into UV atlases.
+# Keep reflective hardware and emissive displays as PBR; their runtime lights
+# are supplied separately. The original .blend remains editable.
+def bake_atlas(label,objects,resolution):
+    if not objects:return
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.hide_set(False);o.select_set(True);bpy.context.view_layer.objects.active=o
+        # Apply manufactured bevels before generating non-overlapping UV islands.
+        for mod in list(o.modifiers):
+            try:bpy.ops.object.modifier_apply(modifier=mod.name)
+            except RuntimeError:pass
+    bpy.context.view_layer.objects.active=objects[0]
+    bpy.ops.object.join();o=bpy.context.object;o.name="BAKED_"+label
+    # Preserve material UVs while generating the separate bake UV channel.
+    if not o.data.uv_layers: o.data.uv_layers.new(name="UVMap")
+    uv=o.data.uv_layers.new(name="BakedUV");o.data.uv_layers.active=uv
+    bpy.ops.object.mode_set(mode="EDIT");bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.008)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    image=bpy.data.images.new("Baked "+label,width=resolution,height=resolution,alpha=False)
+    # Copy shared materials so the bake image target doesn't affect other geometry.
+    copies={}
+    for slot in o.material_slots:
+        m=slot.material
+        if not m:continue
+        if m.name not in copies:
+            copy=m.copy();copies[m.name]=copy
+            nodes=copy.node_tree.nodes;links=copy.node_tree.links
+            for node in list(nodes):
+                if node.type=="TEX_COORD":
+                    # Preserve the source texture coordinates when bake UVs are active.
+                    uvnode=nodes.new("ShaderNodeUVMap");uvnode.uv_map=o.data.uv_layers[0].name
+                    for link in list(node.outputs["UV"].links):links.new(uvnode.outputs["UV"],link.to_socket)
+            target=nodes.new("ShaderNodeTexImage");target.image=image;nodes.active=target
+        slot.material=copies[m.name]
+    scene.cycles.samples=32
+    scene.render.bake.margin=12;scene.render.bake.use_clear=True
+    bpy.ops.object.bake(type="DIFFUSE",pass_filter={"COLOR","DIRECT","INDIRECT"},uv_layer=uv.name)
+    image.filepath_raw=str((OUT/("baked-"+label+".png")).resolve());image.file_format="PNG";image.save();image.pack()
+    # glTF unlit material via an emission shader: avoid illuminating baked surfaces twice.
+    baked=bpy.data.materials.new("Baked "+label);baked.use_nodes=True
+    nodes=baked.node_tree.nodes;nodes.clear();links=baked.node_tree.links
+    out=nodes.new("ShaderNodeOutputMaterial");em=nodes.new("ShaderNodeEmission");tex=nodes.new("ShaderNodeTexImage");tex.image=image
+    uvnode=nodes.new("ShaderNodeUVMap");uvnode.uv_map=uv.name
+    links.new(uvnode.outputs["UV"],tex.inputs["Vector"]);links.new(tex.outputs["Color"],em.inputs["Color"]);links.new(em.outputs[0],out.inputs["Surface"])
+    o.data.materials.clear();o.data.materials.append(baked)
+    for poly in o.data.polygons:poly.material_index=0
+    print("Baked atlas",label,resolution)
+# Partition by surface type so large architectural surfaces receive sufficient texels.
+mesh_objects=[o for o in scene.objects if o.type=="MESH"]
+architecture=[o for o in mesh_objects if o.name.startswith(("COL_floor","COL_rear","COL_front","COL_side","Ceiling","Walnut dado","Dado rail","Back dado","Back rail","Architectural pilaster","Woven gallery rug"))]
+furniture=[o for o in mesh_objects if o.name.startswith(("COL_desk_top","Desk leg","Desk apron","COL_archive_back","Bookcase side","Shelf","Bookcase crown","Bound software manual","Framed history card","Printed panel","Exhibit plaque"))]
+bake_atlas("architecture",architecture,2048)
+bake_atlas("furniture",furniture,2048)
+bpy.ops.export_scene.gltf(filepath=str((OUT/"room.glb").resolve()),export_format="GLB",export_apply=True,export_lights=False)
+bpy.ops.wm.save_as_mainfile(filepath=str((OUT/"digital-decade-baked.blend").resolve()))
 print("Museum art production complete",OUT)
