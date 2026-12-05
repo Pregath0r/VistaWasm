@@ -33,9 +33,11 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
  function wallBox(x:number,z:number,w:number,d:number,m:T.Material=wall,h=wallHeight,y=wallHeight/2){
   box(scene,w,h,d,x,y,z,m);if(y-h/2<1.8)solid(x,z,w,d);
  }
- box(scene,24,.15,26,0,-.08,0,floor,false);
- box(scene,24,.12,26,0,wallHeight+.06,0,mat("#65594a"),false);
- wallBox(0,13,24,.24);wallBox(0,-13,24,.24);wallBox(-outside,0,.24,26);wallBox(outside,0,.24,26);
+ box(scene,24,.15,28,0,-.08,-1,floor,false);
+ box(scene,24,.12,28,0,wallHeight+.06,-1,mat("#65594a"),false);
+ wallBox(0,13,24,.24);wallBox(0,-15,24,.24);wallBox(-outside,-1,.24,28);wallBox(outside,-1,.24,28);
+ for(const side of [-1,1]){wallBox(side*corridorHalf,11.5,.22,3);wallBox(side*corridorHalf,-14.5,.22,1);}
+ for(const side of [-1,1])wallBox(side*6.95,10,9.7,.22);
  // Each room has a 2.6 metre doorway facing the corridor.
  for(let row=0;row<3;row++){
   const z=6-row*8;
@@ -51,7 +53,7 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
   }
   if(row<2){for(const side of [-1,1])wallBox(side*6.95,z-4,9.7,.22,plaster[row*2+(side===1?1:0)]);}
  }
- const title=sign("WINDOWS HISTORY MACHINE","DAS COMPUTERMUSEUM",3.7,.9);title.position.set(0,2.6,-12.86);scene.add(title);
+ const title=sign("WINDOWS HISTORY MACHINE","DAS COMPUTERMUSEUM",3.7,.9);title.position.set(0,2.6,-14.86);scene.add(title);
  const entry=sign("WILLKOMMEN","WASD · MAUS · ENTDECKEN",3.6,.9);entry.rotation.y=Math.PI;entry.position.set(0,2.7,12.85);scene.add(entry);
  const corridorRug=mat("#713b31");box(scene,2.7,.018,24,0,.016,0,corridorRug,false);
  for(const x of [-1.28,1.28])box(scene,.045,.02,23.9,x,.027,0,brass,false);
@@ -111,7 +113,7 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
  const reading=roomCenters[5];box(scene,3,.14,.8,reading[0],.85,reading[1]-1,edge);solid(reading[0],reading[1]-1,3,.8);
  for(const dx of [-1.3,1.3])box(scene,.15,.8,.65,reading[0]+dx,.4,reading[1]-1,wood);
  for(const x of [-8,8]){box(scene,2.2,.14,.65,x,.45,10.8,edge);solid(x,10.8,2.2,.65);for(const dx of [-.9,.9])box(scene,.14,.45,.5,x+dx,.22,10.8,darkWood);}
- function clearAt(x:number,z:number){const r=.32;return Math.abs(x)<11.45&&Math.abs(z)<12.55&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r);}
+ function clearAt(x:number,z:number){const r=.32;return Math.abs(x)<11.45&&z>-14.55&&z<12.55&&!solids.some(b=>Math.abs(x-b.x)<b.w/2+r&&Math.abs(z-b.z)<b.d/2+r);}
  function move(v:T.Vector3){const p=camera.position;if(clearAt(p.x+v.x,p.z))p.x+=v.x;if(clearAt(p.x,p.z+v.z))p.z+=v.z;}
  function roomAt(p:T.Vector3){if(Math.abs(p.x)<corridorHalf)return -1;const row=p.z>2?0:p.z>-6?1:2;return row*2+(p.x>0?1:0);}
  const locationLabel=document.createElement("div");locationLabel.className="world-location";host.append(locationLabel);
