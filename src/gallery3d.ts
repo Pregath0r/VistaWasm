@@ -1,17 +1,21 @@
 import * as T from "three";
+import { buildHero, heroModels, woodTexture } from "./hero-pcs";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 export type Station={title:string; years:string; kind:string; color:string; screen:string; ids:string[]};
-type Hit={group:T.Group; target:T.Vector3; approach:T.Vector3};
-export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:number)=>void){
+type Hit={group:T.Group; target:T.Vector3; approach:T.Vector3; room:number; version?:string};
+export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:number,version?:string)=>void){
  const scene=new T.Scene();scene.background=new T.Color("#292620");scene.fog=new T.Fog("#292620",19,34);
  const camera=new T.PerspectiveCamera(60,1,.05,60);
  camera.position.set(0,1.66,10.5);
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
+ const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env,.04).texture;scene.environmentIntensity=.6;env.dispose();pmrem.dispose();
  host.prepend(renderer.domElement);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute("aria-label","Dreidimensionaler Museumsraum");
  const solids:{x:number;z:number;w:number;d:number}[]=[];
  const solid=(x:number,z:number,w:number,d:number)=>solids.push({x,z,w,d});
  const mat=(color:string,roughness=.8,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const wood=mat("#69442b"),edge=mat("#98623d"),darkWood=mat("#35241c"),brass=mat("#b69759",.36,.62),black=mat("#212221"),wall=mat("#8b795f"),floor=mat("#7b573b");
+ const grain=woodTexture();wood.map=grain;edge.map=grain;floor.map=grain;
  function box(p:T.Object3D,w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material,shadow=true){
   const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;p.add(o);return o;
  }
@@ -82,6 +86,7 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
  const hits:Hit[]=[];
  const positions=roomCenters.slice(0,5).map(([x,z])=>[x,z-1.6]);
  zones.forEach((zone,i)=>{
+ if(i===3)return;
   const g=new T.Group();g.position.set(positions[i][0],0,positions[i][1]);scene.add(g);solid(g.position.x,g.position.z,3.15,1.48);
   const casing=mat(zone.color,.55),bezel=mat(i>2?"#333b3d":"#a59a80",.65);
   box(g,3.15,.13,1.48,0,.94,0,edge);
@@ -104,10 +109,32 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
   box(g,.16,.07,.23,mx+.86,1.05,.51,casing);box(g,.012,.008,.15,mx+.86,1.09,.51,black,false);
   for(let n=0;n<3;n++)box(g,.18,.27,.15,-1.24+n*.19,1.14,-.38,palette[(i+n)%7]);
   const plaque=sign(zone.title,zone.years,2.48,.61);plaque.position.set(0,.66,.76);plaque.rotation.x=-.12;g.add(plaque);
-  const lamp=new T.SpotLight("#ffd6a0",12,7,.55,.65,1.3);lamp.position.set(0,4.18,-.25);lamp.target=g;scene.add(lamp);
+  const lamp=new T.SpotLight("#ffd6a0",12,7,.55,.65,1.3);lamp.position.set(0,3.35,.75);lamp.target=g;scene.add(lamp);
   lamp.position.x+=g.position.x;lamp.position.z+=g.position.z;
-  cyl(scene,.17,.13,g.position.x,4.4,g.position.z+.3,black,.24);
-  hits.push({group:g,target:new T.Vector3(g.position.x+mx,my,g.position.z+sz),approach:new T.Vector3(g.position.x,1.66,g.position.z+2.6)});
+  cyl(scene,.17,.13,g.position.x,3.47,g.position.z+.3,black,.24);
+  hits.push({room:i,group:g,target:new T.Vector3(g.position.x+mx,my,g.position.z+sz),approach:new T.Vector3(g.position.x,1.66,g.position.z+2.6)});
+ });
+ // The 2000s gallery: three separate, branded, walk-up exhibits.
+ const heroRoom=roomCenters[3];
+ const cool=new T.MeshStandardMaterial({color:"#345d70",roughness:.7,metalness:.1});
+ const lightStrip=new T.MeshStandardMaterial({color:"#94d7e8",emissive:"#74cce8",emissiveIntensity:2});
+ box(scene,8.9,.05,7.6,heroRoom[0],.025,heroRoom[1],mat("#303c40"),false);
+ box(scene,.055,2.1,7.4,11.64,1.35,-2,cool);
+ box(scene,8.9,.055,.05,7,2.8,-5.78,lightStrip,false);
+ const heroTitle=sign("THE DIGITAL DECADE","2001 — 2009",4.1,.85);heroTitle.position.set(7,3.04,-5.75);scene.add(heroTitle);
+ heroModels.forEach((model,j)=>{
+  const g=new T.Group();const x=4.1+j*2.85,z=-3.48;g.position.set(x,0,z);scene.add(g);solid(x,z,2.55,1.50);
+  // Individual furniture: walnut, silver/black and glass-look black.
+  const tableMaterial=j===0?wood:j===1?mat("#5d6468",.32,.52):mat("#272b2c",.24,.2);
+  box(g,2.55,.11,1.50,0,.96,0,tableMaterial);box(g,2.40,.12,1.30,0,.87,0,tableMaterial);
+  for(const dx of [-1.12,1.12])for(const dz of [-.56,.56])box(g,.11,.85,.11,dx,.425,dz,j===0?darkWood:brass);
+  const target=buildHero(g,j).add(g.position);
+  const plaque=sign(model.name,model.model+" · "+model.year,2.30,.53);plaque.position.set(0,.70,.79);g.add(plaque);
+  const poster=sign(model.name,model.year+" · "+model.model,2.35,.65);poster.position.set(x,2.62,-5.72);scene.add(poster);
+  box(scene,2.35,.017,1.35,x,.067,-1.7,mat(["#455f75","#3c6b6d","#4a566c"][j]),false);
+  const spot=new T.SpotLight("#ffe1ba",32,7,.55,.72,1.5);spot.position.set(x,3.43,-1.7);spot.target=g;scene.add(spot);
+  cyl(scene,.12,.13,x,3.49,-1.7,black,.19);
+  hits.push({room:3,version:model.id,group:g,target,approach:new T.Vector3(x,1.66,-.88)});
  });
  // Reading room, benches and a small information desk.
  const reading=roomCenters[5];box(scene,3,.14,.8,reading[0],.85,reading[1]-1,edge);solid(reading[0],reading[1]-1,3,.8);
@@ -141,26 +168,27 @@ export function createGallery(host:HTMLElement,zones:Station[],onSelect:(index:n
  canvas.addEventListener("pointermove",e=>{if(e.pointerId!==lookId||paused||flight)return;const dx=e.clientX-lookX,dy=e.clientY-lookY;lookX=e.clientX;lookY=e.clientY;lookDistance+=Math.hypot(dx,dy);yaw-=dx*.0045;pitch=T.MathUtils.clamp(pitch-dy*.0045,-1.1,1.1);aim();});
  canvas.addEventListener("pointerup",e=>{if(e.pointerId!==lookId)return;lookId=null;if(lookDistance<9&&!paused&&!flight)pick(e);});
  for(const event of ["pointercancel","lostpointercapture"] as const)canvas.addEventListener(event,e=>{if(e.pointerId===lookId)lookId=null;});
- use.addEventListener("click",()=>{if(!paused&&!flight){const n=nearest();if(n>=0)onSelect(n);}});
+ use.addEventListener("click",()=>{if(!paused&&!flight){const n=nearest();if(n>=0)selectHit(n);}});
  window.addEventListener("blur",resetTouch);document.addEventListener("visibilitychange",()=>{if(document.hidden)resetTouch();});
 
  function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
  const ro=new ResizeObserver(resize);ro.observe(host);resize();
  function aim(){camera.rotation.set(pitch,yaw,0,"YXZ");}
- function nearest(){let best=-1,dist=2.0;hits.forEach((h,i)=>{const d=camera.position.distanceTo(h.approach);if(d<dist&&roomAt(camera.position)===i){dist=d;best=i;}});return best;}
- function pick(e:MouseEvent){const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);if(locked)pointer.set(0,0);ray.setFromCamera(pointer,camera);const objects=ray.intersectObjects(hits.map(h=>h.group),true);if(objects.length){let o:T.Object3D|null=objects[0].object;while(o){const i=hits.findIndex(h=>h.group===o);if(i>=0){if(roomAt(camera.position)===i&&camera.position.distanceTo(hits[i].approach)<3.5)onSelect(i);return;}o=o.parent;}}}
+ function nearest(){let best=-1,dist=2.0;hits.forEach((h,i)=>{const d=camera.position.distanceTo(h.approach);if(d<dist&&roomAt(camera.position)===h.room){dist=d;best=i;}});return best;}
+ function selectHit(i:number){const h=hits[i];if(h)onSelect(h.room,h.version);}
+ function pick(e:MouseEvent){const r=canvas.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);if(locked)pointer.set(0,0);ray.setFromCamera(pointer,camera);const objects=ray.intersectObjects(hits.map(h=>h.group),true);if(objects.length){let o:T.Object3D|null=objects[0].object;while(o){const i=hits.findIndex(h=>h.group===o);if(i>=0){if(roomAt(camera.position)===hits[i].room&&camera.position.distanceTo(hits[i].approach)<3.5)selectHit(i);return;}o=o.parent;}}}
  canvas.addEventListener("click",e=>{if((e as PointerEvent).pointerType!=="touch"&&!touchMode&&!paused&&!flight)pick(e);});
  document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===canvas;keys.clear();host.classList.toggle("pointer-locked",locked);});
  document.addEventListener("mousemove",e=>{if(locked&&!paused&&!flight){yaw-=e.movementX*.002;pitch=T.MathUtils.clamp(pitch-e.movementY*.002,-1.1,1.1);aim();}});
- window.addEventListener("keydown",e=>{if(paused||flight||e.target instanceof HTMLButtonElement||e.target instanceof HTMLInputElement)return;if(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyE","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();keys.add(e.code);if(e.code==="KeyE"&&!e.repeat){const n=nearest();if(n>=0)onSelect(n);}}});
+ window.addEventListener("keydown",e=>{if(paused||flight||e.target instanceof HTMLButtonElement||e.target instanceof HTMLInputElement)return;if(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyE","ShiftLeft","ShiftRight"].includes(e.code)){e.preventDefault();keys.add(e.code);if(e.code==="KeyE"&&!e.repeat){const n=nearest();if(n>=0)selectHit(n);}}});
  window.addEventListener("keyup",e=>keys.delete(e.code));window.addEventListener("blur",()=>keys.clear());
  function animate(now:number){frame=0;if(paused)return;const dt=Math.min(.05,(now-last)/1000||.016);last=now;
   if(flight){const f=flight;const raw=Math.min(1,(now-f.start)/950),t=raw*raw*(3-2*raw);camera.position.lerpVectors(f.from,f.to,t);camera.quaternion.slerpQuaternions(f.q0,f.q1,t);if(raw===1){flight=undefined;f.done();}}
   else {if(keys.has("ArrowLeft"))yaw+=dt*1.5;if(keys.has("ArrowRight"))yaw-=dt*1.5;aim();const f=Number(keys.has("KeyW")||keys.has("ArrowUp"))-Number(keys.has("KeyS")||keys.has("ArrowDown"));const s=Number(keys.has("KeyD"))-Number(keys.has("KeyA"));const v=new T.Vector3(s+touchMove.x,0,-f+touchMove.y);if(v.lengthSq()){if(v.length()>1)v.normalize();v.applyAxisAngle(new T.Vector3(0,1,0),yaw).multiplyScalar(dt*(keys.has("ShiftLeft")||keys.has("ShiftRight")?5:2.7));velocity.lerp(v,Math.min(1,dt*14));move(velocity);}}
-  const ri=roomAt(camera.position);locationLabel.textContent=ri<0?"Eingangshalle · Zeitreise":ri===5?"Lesesaal":zones[ri].title;const n=nearest();interaction.textContent=n>=0?(touchMode?"Rechner in Reichweite":"E · Rechner ansehen"):"";interaction.hidden=n<0||!!flight;use.disabled=n<0||!!flight;touchUI.hidden=!touchMode||!!flight||paused;renderer.render(scene,camera);if(!paused)frame=requestAnimationFrame(animate);
+  const ri=roomAt(camera.position);locationLabel.textContent=ri<0?"Eingangshalle · Zeitreise":ri===5?"Lesesaal":zones[ri].title;const n=nearest();interaction.textContent=n>=0?(touchMode?"Ansehen":"E · Ansehen")+(hits[n].version?" · "+heroModels.find(m=>m.id===hits[n].version)?.name:""):"";interaction.hidden=n<0||!!flight;use.disabled=n<0||!!flight;touchUI.hidden=!touchMode||!!flight||paused;renderer.render(scene,camera);if(!paused)frame=requestAnimationFrame(animate);
  }
  frame=requestAnimationFrame(animate);
- function fly(i:number,done:()=>void){if(flight||paused)return false;keys.clear();resetTouch();if(locked)document.exitPointerLock();saved={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};const h=hits[i];if(roomAt(camera.position)!==i){camera.position.copy(h.approach);camera.lookAt(h.target);}const to=h.target.clone().add(new T.Vector3(0,0,1.65));const view=camera.clone();view.position.copy(to);view.lookAt(h.target);flight={from:camera.position.clone(),to,q0:camera.quaternion.clone(),q1:view.quaternion.clone(),start:performance.now(),done};return true;}
+ function fly(i:number,done:()=>void,version?:string){if(flight||paused)return false;const h=hits.find(h=>h.room===i&&(version?h.version===version:i===3?h.version==="vista":true));if(!h)return false;keys.clear();resetTouch();if(locked)document.exitPointerLock();saved={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};if(roomAt(camera.position)!==i){camera.position.copy(h.approach);camera.lookAt(h.target);}const to=h.target.clone().add(new T.Vector3(0,0,1.65));const view=camera.clone();view.position.copy(to);view.lookAt(h.target);flight={from:camera.position.clone(),to,q0:camera.quaternion.clone(),q1:view.quaternion.clone(),start:performance.now(),done};return true;}
  function pause(){paused=true;keys.clear();resetTouch();touchUI.hidden=true;if(locked)document.exitPointerLock();cancelAnimationFrame(frame);frame=0;}
  function back(){if(!saved)return;const s=saved;saved=undefined;paused=false;last=performance.now();if(roomAt(s.position)!==roomAt(camera.position)){camera.position.copy(s.position);camera.quaternion.copy(s.quaternion);yaw=s.yaw;pitch=s.pitch;aim();if(!frame)frame=requestAnimationFrame(animate);return;}flight={from:camera.position.clone(),to:s.position,q0:camera.quaternion.clone(),q1:s.quaternion,start:performance.now(),done:()=>{yaw=s.yaw;pitch=s.pitch;aim();}};if(!frame)frame=requestAnimationFrame(animate);}
  return {fly,pause,back,lock:()=>{canvas.focus();if(touchMode)return;try{const p=canvas.requestPointerLock();if(p)void p.catch(()=>{});}catch{}},isBusy:()=>!!flight||paused};
