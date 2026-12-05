@@ -53,6 +53,22 @@ start.onclick = async () => {
       if(boot.byteLength!==2048) throw new Error("Bootimage nicht lesbar.");
       write("Bootimage LBA "+lba+" erfolgreich gelesen.");
     }
+    if(file){
+      const sector=async(lba:number)=>new Uint8Array(await file.slice(lba*2048,(lba+1)*2048).arrayBuffer());
+      const ids=[];
+      for(let lba=16;lba<64;lba++){
+        const s=await sector(lba);
+        const id=new TextDecoder().decode(s.subarray(1,6));
+        if(["BEA01","NSR02","NSR03","TEA01"].includes(id))ids.push(lba+":"+id);
+      }
+      write("UDF VRS: "+(ids.join(", ")||"keine erkannt"));
+      for(const lba of [256,Math.floor(file.size/2048)-257,Math.floor(file.size/2048)-1]){
+        const s=await sector(lba);
+        if(s.length<16)continue;
+        const d=new DataView(s.buffer);
+        write("UDF Sektor "+lba+": Tag "+d.getUint16(0,true)+", Position "+d.getUint32(12,true));
+      }
+    }
     const cdrom = file ? ({ buffer: file, async: true } as unknown as CdromImage) : undefined;
     const diskEnabled = get<HTMLInputElement>("disk-enabled").checked;
     const demo = !file && get<HTMLInputElement>("demo").checked;
