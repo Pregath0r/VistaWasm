@@ -1,0 +1,43 @@
+name: Blender museum art
+on:
+  push:
+    branches: [develop]
+    paths:
+      - scripts/build-digital-room.py
+      - scripts/fetch-museum-assets.py
+      - .github/workflows/blender.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender 4.3
+        run: |
+          curl -fL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o /tmp/blender.tar.xz
+          tar -xf /tmp/blender.tar.xz -C /tmp
+          echo /tmp/blender-4.3.2-linux-x64 >> "$GITHUB_PATH"
+      - name: Fetch CC0 material and furniture assets
+        run: python3 scripts/fetch-museum-assets.py
+      - name: Author and render scene
+        run: blender -b -t 4 --python-exit-code 1 --python scripts/build-digital-room.py
+      - name: Validate GLB and rendered reference
+        run: |
+          python3 - <<'PY'
+          import pathlib, struct
+          p=pathlib.Path('public/museum-assets/digital-decade')
+          data=(p/'room.glb').read_bytes()
+          magic,version,length=struct.unpack_from('<4sII',data)
+          assert magic==b'glTF' and version==2 and length==len(data)
+          assert (p/'preview.png').read_bytes()[:8]==b'\x89PNG\r\n\x1a\n'
+          assert (p/'digital-decade.blend').stat().st_size>10000
+          print('Validated', len(data), 'byte GLB')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digital-decade-blender
+          path: public/museum-assets/digital-decade/
+          if-no-files-found: error
