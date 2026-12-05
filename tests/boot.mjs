@@ -22,7 +22,7 @@ try {
   await page.waitForFunction(() => /FreeDOS|[AC]:\\\\>/i.test(document.querySelector("#screen").innerText), {}, {timeout:60000});
   await page.screenshot({path:"test-results/freedos.png"});
   await page.locator("summary").filter({hasText:"Bildschirmtastatur"}).click();
-  await page.locator("#keyboard button").filter({hasText:/^Enter$/}).click();
+  await page.locator("#guest-enter").click();
   await page.locator("#stop").click();
   await page.waitForFunction(() => !document.querySelector("#start").disabled);
   // Boot a tiny real-mode floppy program that writes and reads HDD sector 2.
